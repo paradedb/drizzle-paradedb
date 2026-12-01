@@ -13,20 +13,20 @@ importers:
     dependencies:
       drizzle-orm:
         specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6(postgres@3.4.9)
+        version: 1.0.0-rc.6(postgres@4.1.1)
     devDependencies:
       '@types/node':
         specifier: ^26.0.1
         version: 26.6.3
       drizzle-kit:
         specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@3.4.9))
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.1.1))
       postgres:
-        specifier: ^3.4.9
-        version: 3.4.9
+        specifier: ^4.1.1
+        version: 4.1.1
       prettier:
         specifier: ^3.9.6
-        version: 3.9.6
+        version: 3.10.1
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -319,12 +319,12 @@ packages:
       zod:
         optional: true
 
-  postgres@3.4.9:
-    resolution: {integrity: sha512-GD3qdB0x1z9xgFI6cdRD6xu2Sp2WCOEoe3mtnyB5Ee0XrrL5Pe+e4CCnJrRMnL1zYtRDZmQQVbvOttLnKDLnaw==}
-    engines: {node: '>=12'}
+  postgres@4.1.1:
+    resolution: {integrity: sha512-1kJDojqNZC+iTHHXh6eif0J98LUtyLAePe/qkW1GK35eh2JixlsAiIKq3FGI+xqI+SUGTNodzf7TScVeIIyUug==}
+    engines: {node: '>=18'}
 
-  prettier@3.9.6:
-    resolution: {integrity: sha512-OpN0zzVdiaiAhxpuuj5efpIS4sY9j7bY6uR5mnj5yPzGkdkjNKSJeUThPb60Jw29QuAZgA4o+/iB49kFiaBX6g==}
+  prettier@3.10.1:
+    resolution: {integrity: sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -402,17 +402,17 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@3.4.9)):
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(postgres@4.1.1)):
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(postgres@3.4.9)
+      drizzle-orm: 1.0.0-rc.6(postgres@4.1.1)
 
-  drizzle-orm@1.0.0-rc.6(postgres@3.4.9):
+  drizzle-orm@1.0.0-rc.6(postgres@4.1.1):
     optionalDependencies:
-      postgres: 3.4.9
+      postgres: 4.1.1
 
-  postgres@3.4.9: {}
+  postgres@4.1.1: {}
 
-  prettier@3.9.6: {}
+  prettier@3.10.1: {}
 
   typescript@7.0.2:
     optionalDependencies:
