@@ -189,7 +189,6 @@ describe("ParadeDB indexing helpers", () => {
         `;
         const query = sql`
           SELECT id FROM indexing_test_products
-          WHERE id @@@ pdb.all()
           ORDER BY embedding <=> '[1,0,0]'
           LIMIT 1
         `;

@@ -1438,7 +1438,6 @@ describe("vector search", () => {
     const query = db
       .select({ id: mockItems.id })
       .from(mockItems)
-      .where(search.all(mockItems.id))
       .orderBy(search.l2Distance(mockItems.embedding, queryVector))
       .limit(5);
 
@@ -1446,7 +1445,7 @@ describe("vector search", () => {
 
     assert.equal(
       generated.sql,
-      `select "id" from "mock_items" where "mock_items"."id" @@@ pdb.all() order by "mock_items"."embedding" <-> $1 limit $2`,
+      `select "id" from "mock_items" order by "mock_items"."embedding" <-> $1 limit $2`,
     );
     assert.deepStrictEqual(generated.params, [JSON.stringify(queryVector), 5]);
 
@@ -1457,7 +1456,6 @@ describe("vector search", () => {
     const query = db
       .select({ id: mockItems.id })
       .from(mockItems)
-      .where(search.all(mockItems.id))
       .orderBy(search.cosineDistance(mockItems.embedding, queryVector))
       .limit(5);
 
@@ -1465,7 +1463,7 @@ describe("vector search", () => {
 
     assert.equal(
       generated.sql,
-      `select "id" from "mock_items" where "mock_items"."id" @@@ pdb.all() order by "mock_items"."embedding" <=> $1 limit $2`,
+      `select "id" from "mock_items" order by "mock_items"."embedding" <=> $1 limit $2`,
     );
     assert.deepStrictEqual(generated.params, [JSON.stringify(queryVector), 5]);
 
@@ -1476,7 +1474,6 @@ describe("vector search", () => {
     const query = db
       .select({ id: mockItems.id })
       .from(mockItems)
-      .where(search.all(mockItems.id))
       .orderBy(search.innerProduct(mockItems.embedding, queryVector))
       .limit(5);
 
@@ -1484,7 +1481,7 @@ describe("vector search", () => {
 
     assert.equal(
       generated.sql,
-      `select "id" from "mock_items" where "mock_items"."id" @@@ pdb.all() order by "mock_items"."embedding" <#> $1 limit $2`,
+      `select "id" from "mock_items" order by "mock_items"."embedding" <#> $1 limit $2`,
     );
     assert.deepStrictEqual(generated.params, [JSON.stringify(queryVector), 5]);
 
