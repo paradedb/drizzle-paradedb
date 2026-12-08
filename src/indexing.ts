@@ -12,6 +12,8 @@ import {
   type Tokenizer,
 } from "./tokenizer.ts";
 
+export { vector as pgvector } from "drizzle-orm/pg-core";
+
 export const vector = customType<{
   data: number[];
   driverData: string;
@@ -112,7 +114,10 @@ export function vectorField(
   column: ExtraConfigColumn,
   metric: VectorMetric = "l2",
 ): IndexField {
-  return column.op(vectorOpClasses[metric]);
+  const opclass = vectorOpClasses[metric];
+  return column.op(
+    column.getSQLType().startsWith("vector(") ? opclass.slice(4) : opclass,
+  );
 }
 
 export function jsonText(column: SQLWrapper, key: string): SQL {

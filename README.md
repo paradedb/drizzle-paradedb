@@ -47,6 +47,8 @@ The official [Drizzle](https://orm.drizzle.team/) integration for ParadeDB. Get 
 | PostgreSQL           | 15+       |
 | ParadeDB / pg_search | 0.28.0+   |
 
+Use `indexing.pgvector` to map existing pgvector columns. `indexing.vector` creates a native `pdb.vector` column.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, running tests, linting, and the PR workflow.

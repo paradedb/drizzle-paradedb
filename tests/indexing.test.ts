@@ -164,6 +164,17 @@ describe("ParadeDB indexing helpers", () => {
     }
   });
 
+  it("uses the pgvector opclass for an existing pgvector column", async () => {
+    const statements = await generateVectorIndexStatements(
+      {},
+      "cosine",
+      indexing.pgvector,
+    );
+    assert.match(statements[0], /"embedding" vector\(3\)/);
+    assert.match(statements[1], /"embedding" vector_cosine_ops/);
+    await runStatements(statements);
+  });
+
   it("generates and runs vector index SQL with all build options", async () => {
     const statements = await generateVectorIndexStatements({
       trainingSampleRatio: 0.01,
@@ -305,13 +316,15 @@ export default defineConfig({
 async function generateVectorIndexStatements(
   options: indexing.ParadedbIndexOptions = {},
   metric?: indexing.VectorMetric,
+  vectorColumn:
+    typeof indexing.vector | typeof indexing.pgvector = indexing.vector,
 ): Promise<string[]> {
   const products = pgTable(
     "indexing_test_products",
     {
       id: integer("id").primaryKey(),
       description: text("description"),
-      embedding: indexing.vector("embedding", { dimensions: 3 }),
+      embedding: vectorColumn("embedding", { dimensions: 3 }),
     },
     (table) => [
       indexing
