@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import {
   indexSegments,
   indexes,
+  synonymExpansion,
   vectorConfig,
   vectorEstimatorInfo,
   vectorInfo,
@@ -71,6 +72,18 @@ describe("ParadeDB index diagnostics helpers", () => {
 
     assert.equal(query.sql, "SELECT * FROM pdb.verify_all_indexes()");
     assert.deepStrictEqual(query.params, []);
+  });
+
+  it("binds the synonym index and input", () => {
+    const query = dialect.sqlToQuery(
+      synonymExpansion("shop_synonyms_idx", "red sofa"),
+    );
+
+    assert.equal(
+      query.sql,
+      "SELECT * FROM pdb.synonym_expansion($1::regclass, $2)",
+    );
+    assert.deepStrictEqual(query.params, ["shop_synonyms_idx", "red sofa"]);
   });
 
   it("runs index metadata functions", () => {

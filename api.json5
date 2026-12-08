@@ -37,7 +37,8 @@
     "FN_INDEX_SEGMENTS":     "pdb.index_segments",
     "FN_INDEXES":            "pdb.indexes",
     "FN_VERIFY_ALL_INDEXES": "pdb.verify_all_indexes",
-    "FN_VERIFY_INDEX":       "pdb.verify_index"
+    "FN_VERIFY_INDEX":       "pdb.verify_index",
+    "FN_SYNONYM_EXPANSION":   "pdb.synonym_expansion"
   },
 
   "types": {
