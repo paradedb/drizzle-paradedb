@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-08
+
+### Added
+
+- Support for PostgreSQL 19.
+- Support for native `pdb.vector` columns alongside existing pgvector columns.
+- Support for proximity exclusion with `pdb.prox_not`.
+- Synonym expansion diagnostics for inspecting tokens and their alternatives.
+
+### Changed
+
+- **Breaking:** Require ParadeDB / pg_search 0.28.0 or newer.
+- The pgvector extension is now optional.
+- **Breaking:** `indexing.vector` now creates a native `pdb.vector` column. Use `indexing.pgvector` to map an existing pgvector column.
+
 ## [0.9.0] - 2026-11-21
 
 ### Changed
@@ -91,6 +106,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - Support for the ParadeDB query language, index management, and diagnostics.
 
+[0.10.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/paradedb/drizzle-paradedb/compare/v0.7.0...v0.7.1
