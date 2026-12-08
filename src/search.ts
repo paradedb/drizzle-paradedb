@@ -242,11 +242,6 @@ export function regex(column: SQLWrapper, pattern: string): SQL<boolean> {
   return sql<boolean>`${column} @@@ pdb.regex(${pattern})`;
 }
 
-/** Match a scalar field against a PostgreSQL range expression. */
-export function range(column: SQLWrapper, bounds: SQLWrapper): SQL<boolean> {
-  return sql<boolean>`${column} @@@ pdb.range(${bounds})`;
-}
-
 export type RangeTermRelation = "Intersects" | "Contains" | "Within";
 type RangeTermValue = number | bigint | Date | SQLWrapper;
 type RangeTermRangeValue = string | SQLWrapper;
