@@ -11,7 +11,6 @@ All notable changes to this project will be documented in this file. The format 
 - Support native `pdb.vector` columns and keep support for existing pgvector columns.
 - Support proximity exclusion with `pdb.prox_not`.
 - Expose synonym expansion diagnostics to inspect tokens and their alternatives.
-- Add `search.range` for indexed scalar range predicates.
 
 ### Changed
 
