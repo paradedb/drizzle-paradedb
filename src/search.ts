@@ -238,6 +238,11 @@ export function term(column: SQLWrapper, value: SearchValue): SQL<boolean> {
   return sql<boolean>`${column} === ${renderSearchValue(value)}`;
 }
 
+/** Match any of the supplied exact tokens. */
+export function termSet(column: SQLWrapper, values: string[]): SQL<boolean> {
+  return term(column, values);
+}
+
 export function regex(column: SQLWrapper, pattern: string): SQL<boolean> {
   return sql<boolean>`${column} @@@ pdb.regex(${pattern})`;
 }

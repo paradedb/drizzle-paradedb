@@ -912,7 +912,7 @@ describe("ParadeDB query language", () => {
         description: mockItems.description,
       })
       .from(mockItems)
-      .where(search.term(mockItems.description, ["running", "shoes"]));
+      .where(search.termSet(mockItems.description, ["running", "shoes"]));
 
     const generated = query.toSQL();
 
