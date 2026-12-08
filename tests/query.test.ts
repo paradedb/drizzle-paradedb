@@ -1652,8 +1652,13 @@ describe("synonym expansion", () => {
 
   it("keeps a backslash of the set filter inside its literal", async () => {
     const rows = await db.transaction(async (tx) => {
-      // With this setting a backslash escapes the quote of a plain literal.
-      await tx.execute(sql`SET LOCAL standard_conforming_strings = off`);
+      const [server] = await tx.execute<{ version: number }>(
+        sql`SELECT current_setting('server_version_num')::integer AS version`,
+      );
+      // PostgreSQL 19 supports only standard-conforming strings.
+      if (server.version < 190000) {
+        await tx.execute(sql`SET LOCAL standard_conforming_strings = off`);
+      }
       return tx
         .select({ id: mockItems.id })
         .from(mockItems)
