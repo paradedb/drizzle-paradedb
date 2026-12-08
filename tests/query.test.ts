@@ -43,7 +43,7 @@ before(async () => {
 
   await db.execute(sql`
     CREATE INDEX search_idx ON mock_items
-    USING paradedb (id, description, category, rating, in_stock, created_at, metadata, weight_range, embedding vector_l2_ops);
+    USING paradedb (id, description, category, rating, in_stock, created_at, metadata, weight_range, embedding pdb.vector_l2_ops);
   `);
 });
 
@@ -1438,7 +1438,6 @@ describe("vector search", () => {
     const query = db
       .select({ id: mockItems.id })
       .from(mockItems)
-      .where(search.all(mockItems.id))
       .orderBy(search.l2Distance(mockItems.embedding, queryVector))
       .limit(5);
 
@@ -1446,7 +1445,7 @@ describe("vector search", () => {
 
     assert.equal(
       generated.sql,
-      `select "id" from "mock_items" where "mock_items"."id" @@@ pdb.all() order by "mock_items"."embedding" <-> $1 limit $2`,
+      `select "id" from "mock_items" order by "mock_items"."embedding" <-> $1 limit $2`,
     );
     assert.deepStrictEqual(generated.params, [JSON.stringify(queryVector), 5]);
 
@@ -1457,7 +1456,6 @@ describe("vector search", () => {
     const query = db
       .select({ id: mockItems.id })
       .from(mockItems)
-      .where(search.all(mockItems.id))
       .orderBy(search.cosineDistance(mockItems.embedding, queryVector))
       .limit(5);
 
@@ -1465,7 +1463,7 @@ describe("vector search", () => {
 
     assert.equal(
       generated.sql,
-      `select "id" from "mock_items" where "mock_items"."id" @@@ pdb.all() order by "mock_items"."embedding" <=> $1 limit $2`,
+      `select "id" from "mock_items" order by "mock_items"."embedding" <=> $1 limit $2`,
     );
     assert.deepStrictEqual(generated.params, [JSON.stringify(queryVector), 5]);
 
@@ -1476,7 +1474,6 @@ describe("vector search", () => {
     const query = db
       .select({ id: mockItems.id })
       .from(mockItems)
-      .where(search.all(mockItems.id))
       .orderBy(search.innerProduct(mockItems.embedding, queryVector))
       .limit(5);
 
@@ -1484,7 +1481,7 @@ describe("vector search", () => {
 
     assert.equal(
       generated.sql,
-      `select "id" from "mock_items" where "mock_items"."id" @@@ pdb.all() order by "mock_items"."embedding" <#> $1 limit $2`,
+      `select "id" from "mock_items" order by "mock_items"."embedding" <#> $1 limit $2`,
     );
     assert.deepStrictEqual(generated.params, [JSON.stringify(queryVector), 5]);
 
@@ -1652,8 +1649,13 @@ describe("synonym expansion", () => {
 
   it("keeps a backslash of the set filter inside its literal", async () => {
     const rows = await db.transaction(async (tx) => {
-      // With this setting a backslash escapes the quote of a plain literal.
-      await tx.execute(sql`SET LOCAL standard_conforming_strings = off`);
+      const [server] = await tx.execute<{ version: number }>(
+        sql`SELECT current_setting('server_version_num')::integer AS version`,
+      );
+      // PostgreSQL 19 supports only standard-conforming strings.
+      if (server.version < 190000) {
+        await tx.execute(sql`SET LOCAL standard_conforming_strings = off`);
+      }
       return tx
         .select({ id: mockItems.id })
         .from(mockItems)

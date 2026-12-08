@@ -1,7 +1,17 @@
 {
   "_comment": "Symbols present in the pg_search schema that drizzle-paradedb intentionally does not wrap. Remove an entry here when you add it to api.json5. Sections can be either a flat list or grouped object of lists.",
 
-  "operators": [],
+  "operators": [
+    // pg_search 0.28 declares comparison overloads for pdb.vector, which the
+    // schema checker expects us to account for. The ORM already supports them
+    // through its standard comparison expressions.
+    "<",
+    "<=",
+    "<>",
+    "=",
+    ">",
+    ">=",
+  ],
 
   "functions": [
     "pdb.agg_fn",
@@ -11,9 +21,6 @@
     "pdb.agg_placeholder_visibility_agg_placeholder_visibility_state",
     "pdb.agg_placeholder_with_mvcc_agg_placeholder_with_mvcc_finalize",
     "pdb.agg_placeholder_with_mvcc_agg_placeholder_with_mvcc_state",
-    "pdb.term_set_agg_i_64_term_set_agg_i_64_combine",
-    "pdb.term_set_agg_i_64_term_set_agg_i_64_finalize",
-    "pdb.term_set_agg_i_64_term_set_agg_i_64_state",
     "pdb.window_agg",
 
     // Internal state/finalize functions for pdb.combine_agg.
@@ -234,6 +241,7 @@
     "pdb.prox_clause",
     "pdb.prox_clause_in_order",
     "pdb.prox_term",
+    "pdb.prox_not",
     "pdb.proximity_in_order",
 
     "pdb.term",
@@ -260,6 +268,7 @@
   ],
 
   "types": [
+    "pdb.vector",
     "pdb.proximityclause",
     "pdb.query"
   ]

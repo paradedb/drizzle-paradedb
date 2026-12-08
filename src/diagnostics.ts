@@ -156,8 +156,8 @@ export function vectorEstimatorInfo(
     queries === undefined
       ? sql``
       : sql`, ARRAY[${sql.join(
-          queries.map((query) => sql`${JSON.stringify(query)}::vector`),
+          queries.map((query) => sql`${JSON.stringify(query)}::pdb.vector`),
           sql`, `,
-        )}]::vector[]`;
+        )}]::pdb.vector[]`;
   return sql`SELECT * FROM paradedb.vector_estimator_info(${index}::regclass, ${field}::text${queryArg})`;
 }

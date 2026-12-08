@@ -4,7 +4,10 @@ import {
   generateDrizzleJson,
   generateMigration,
 } from "drizzle-kit/api-postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import postgres from "postgres";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +16,7 @@ import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 
 import { indexing, search, tokenizer } from "../src/index.ts";
-import { client, db } from "./db.ts";
+import { client, connectionString, db } from "./db.ts";
 
 after(async () => {
   await client.end();
@@ -149,9 +152,9 @@ describe("ParadeDB indexing helpers", () => {
   it("generates and runs vector field index SQL with opclasses", async () => {
     // An index takes one vector field, so each metric gets its own index.
     for (const [metric, opclass] of [
-      [undefined, "vector_l2_ops"],
-      ["cosine", "vector_cosine_ops"],
-      ["ip", "vector_ip_ops"],
+      [undefined, "pdb.vector_l2_ops"],
+      ["cosine", "pdb.vector_cosine_ops"],
+      ["ip", "pdb.vector_ip_ops"],
     ] as const) {
       const statements = await generateVectorIndexStatements({}, metric);
 
@@ -163,6 +166,53 @@ describe("ParadeDB indexing helpers", () => {
       await runStatements(statements);
     }
   });
+
+  for (const [type, prefix] of [
+    [indexing.vector, "pdb."],
+    [indexing.pgvector, ""],
+  ] as const) {
+    it(`uses ParadeDB Top-K on ${prefix}vector columns`, async () => {
+      const statements = await generateVectorIndexStatements(
+        {},
+        "cosine",
+        type,
+      );
+      assert.ok(statements[0].includes(`"embedding" ${prefix}vector(3)`));
+      assert.ok(
+        statements[1].includes(`"embedding" ${prefix}vector_cosine_ops`),
+      );
+      const verify = async (testClient: typeof client) => {
+        const testDb = drizzle({ client: testClient });
+        await testClient`
+          INSERT INTO indexing_test_products (id, description, embedding)
+          VALUES (1, 'first', '[1,0,0]'), (2, 'second', '[0,1,0]')
+        `;
+        const query = sql`
+          SELECT id FROM indexing_test_products
+          ORDER BY embedding <=> '[1,0,0]'
+          LIMIT 1
+        `;
+        assert.match(
+          JSON.stringify(
+            await testDb.execute(sql`EXPLAIN (COSTS OFF) ${query}`),
+          ),
+          /TopKScanExecState/,
+        );
+        assert.match(JSON.stringify(await testDb.execute(query)), /"id":1/);
+      };
+
+      if (type === indexing.vector) {
+        await withPgSearchOnlyDatabase(async (testClient) => {
+          for (const statement of statements) {
+            await testClient.unsafe(statement);
+          }
+          await verify(testClient);
+        });
+      } else {
+        await runStatements(statements, () => verify(client));
+      }
+    });
+  }
 
   it("generates and runs vector index SQL with all build options", async () => {
     const statements = await generateVectorIndexStatements({
@@ -178,7 +228,7 @@ describe("ParadeDB indexing helpers", () => {
 
     assert.deepStrictEqual(
       statements[1],
-      `CREATE INDEX "indexing_test_products_idx" ON "indexing_test_products" USING paradedb ("id",(("description")::pdb.simple),"embedding" vector_l2_ops) WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='id', target_segment_count=8, quantization='0', layer_sizes='0', background_layer_sizes='100MB, 1GB', mutable_segment_rows=0);`,
+      `CREATE INDEX "indexing_test_products_idx" ON "indexing_test_products" USING paradedb ("id",(("description")::pdb.simple),"embedding" pdb.vector_l2_ops) WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='id', target_segment_count=8, quantization='0', layer_sizes='0', background_layer_sizes='100MB, 1GB', mutable_segment_rows=0);`,
     );
 
     await runStatements(statements);
@@ -191,7 +241,7 @@ describe("ParadeDB indexing helpers", () => {
 
     assert.deepStrictEqual(
       statements[1],
-      `CREATE INDEX "indexing_test_products_idx" ON "indexing_test_products" USING paradedb ("id",(("description")::pdb.simple),"embedding" vector_l2_ops) WITH (training_sample_ratio=0.5);`,
+      `CREATE INDEX "indexing_test_products_idx" ON "indexing_test_products" USING paradedb ("id",(("description")::pdb.simple),"embedding" pdb.vector_l2_ops) WITH (training_sample_ratio=0.5);`,
     );
 
     await runStatements(statements);
@@ -305,13 +355,15 @@ export default defineConfig({
 async function generateVectorIndexStatements(
   options: indexing.ParadedbIndexOptions = {},
   metric?: indexing.VectorMetric,
+  vectorColumn:
+    typeof indexing.vector | typeof indexing.pgvector = indexing.vector,
 ): Promise<string[]> {
   const products = pgTable(
     "indexing_test_products",
     {
       id: integer("id").primaryKey(),
       description: text("description"),
-      embedding: indexing.vector("embedding", { dimensions: 3 }),
+      embedding: vectorColumn("embedding", { dimensions: 3 }),
     },
     (table) => [
       indexing
@@ -342,5 +394,26 @@ async function runStatements(
     await verify?.();
   } finally {
     await db.execute(sql.raw(`DROP TABLE IF EXISTS indexing_test_products`));
+  }
+}
+
+async function withPgSearchOnlyDatabase(
+  run: (testClient: typeof client) => Promise<void>,
+) {
+  const name = `native_vector_${randomUUID()}`;
+  await client`CREATE DATABASE ${client(name)} TEMPLATE template0`;
+  const testClient = postgres(connectionString, { database: name });
+  try {
+    await testClient`CREATE EXTENSION pg_search`;
+    const installed =
+      await testClient`SELECT 1 FROM pg_extension WHERE extname = 'vector'`;
+    assert.equal(installed.length, 0);
+    await run(testClient);
+  } finally {
+    try {
+      await testClient.end();
+    } finally {
+      await client`DROP DATABASE ${client(name)}`;
+    }
   }
 }
