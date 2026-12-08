@@ -1,5 +1,6 @@
 import { sql, SQL, type SQLWrapper } from "drizzle-orm";
 import {
+  customType,
   ExtraConfigColumn,
   index,
   IndexBuilder,
@@ -11,7 +12,25 @@ import {
   type Tokenizer,
 } from "./tokenizer.ts";
 
-export { vector } from "drizzle-orm/pg-core";
+export const vector = customType<{
+  data: number[];
+  driverData: string;
+  config: { dimensions: number };
+  configRequired: true;
+}>({
+  dataType(config) {
+    if (!Number.isInteger(config.dimensions) || config.dimensions < 1) {
+      throw new RangeError("Vector dimensions must be a positive integer");
+    }
+    return `pdb.vector(${config.dimensions})`;
+  },
+  toDriver(value) {
+    return JSON.stringify(value);
+  },
+  fromDriver(value) {
+    return JSON.parse(value) as number[];
+  },
+});
 
 type IndexField = PgColumn | SQL;
 
@@ -84,9 +103,9 @@ export function paradedbField(field: SQLWrapper, tokenizer: Tokenizer): SQL {
 export type VectorMetric = "l2" | "cosine" | "ip";
 
 const vectorOpClasses: Record<VectorMetric, string> = {
-  l2: "vector_l2_ops",
-  cosine: "vector_cosine_ops",
-  ip: "vector_ip_ops",
+  l2: "pdb.vector_l2_ops",
+  cosine: "pdb.vector_cosine_ops",
+  ip: "pdb.vector_ip_ops",
 };
 
 export function vectorField(

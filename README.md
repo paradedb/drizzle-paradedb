@@ -40,13 +40,12 @@ The official [Drizzle](https://orm.drizzle.team/) integration for ParadeDB. Get 
 
 ## Requirements & Compatibility
 
-| Component            | Supported                                                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Node                 | 22.12+                                                                                                                        |
-| Drizzle              | 1.0+                                                                                                                          |
-| PostgreSQL           | 15+                                                                                                                           |
-| pgvector             | 0.7.0+ (provides vector types for ParadeDB’s [native vector search](https://www.paradedb.com/docs/reference/vector/overview)) |
-| ParadeDB / pg_search | 0.27.0+                                                                                                                       |
+| Component            | Supported |
+| -------------------- | --------- |
+| Node                 | 22.12+    |
+| Drizzle              | 1.0+      |
+| PostgreSQL           | 15+       |
+| ParadeDB / pg_search | 0.28.0+   |
 
 ## Contributing
 

@@ -43,7 +43,7 @@ before(async () => {
 
   await db.execute(sql`
     CREATE INDEX search_idx ON mock_items
-    USING paradedb (id, description, category, rating, in_stock, created_at, metadata, weight_range, embedding vector_l2_ops);
+    USING paradedb (id, description, category, rating, in_stock, created_at, metadata, weight_range, embedding pdb.vector_l2_ops);
   `);
 });
 

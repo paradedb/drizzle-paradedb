@@ -117,7 +117,7 @@ describe("ParadeDB index diagnostics helpers", () => {
     );
     assert.equal(
       estimatorWithQueries.sql,
-      "SELECT * FROM paradedb.vector_estimator_info($1::regclass, $2::text, ARRAY[$3::vector]::vector[])",
+      "SELECT * FROM paradedb.vector_estimator_info($1::regclass, $2::text, ARRAY[$3::pdb.vector]::pdb.vector[])",
     );
     assert.deepStrictEqual(estimatorWithQueries.params, [
       "search_idx",
