@@ -203,7 +203,7 @@ describe("ParadeDB indexing helpers", () => {
       };
 
       if (type === indexing.vector) {
-        await withNativeVectorDatabase(async (testClient) => {
+        await withPgSearchOnlyDatabase(async (testClient) => {
           for (const statement of statements) {
             await testClient.unsafe(statement);
           }
@@ -398,7 +398,7 @@ async function runStatements(
   }
 }
 
-async function withNativeVectorDatabase(
+async function withPgSearchOnlyDatabase(
   run: (testClient: typeof client) => Promise<void>,
 ) {
   const name = `native_vector_${randomUUID()}`;
