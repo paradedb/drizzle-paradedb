@@ -321,6 +321,17 @@ export function proxArray(...values: ProximityValue[]): ProximityExpr {
   return new ProximityExpr(sql`pdb.prox_array(${sql.join(values, sql`, `)})`);
 }
 
+export function proxNot(
+  include: ProximityValue,
+  exclude: ProximityValue,
+  preDistance: number | null = null,
+  postDistance: number | null = null,
+): ProximityExpr {
+  return new ProximityExpr(
+    sql`pdb.prox_not(${include}, ${exclude}, ${preDistance}::int4, ${postDistance}::int4)`,
+  );
+}
+
 type ProximityValue = string | ProximityExpr;
 
 export function proximity(
