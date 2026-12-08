@@ -164,16 +164,39 @@ describe("ParadeDB indexing helpers", () => {
     }
   });
 
-  it("uses the pgvector opclass for an existing pgvector column", async () => {
-    const statements = await generateVectorIndexStatements(
-      {},
-      "cosine",
-      indexing.pgvector,
-    );
-    assert.match(statements[0], /"embedding" vector\(3\)/);
-    assert.match(statements[1], /"embedding" vector_cosine_ops/);
-    await runStatements(statements);
-  });
+  for (const [type, prefix] of [
+    [indexing.vector, "pdb."],
+    [indexing.pgvector, ""],
+  ] as const) {
+    it(`uses ParadeDB Top-K on ${prefix}vector columns`, async () => {
+      const statements = await generateVectorIndexStatements(
+        {},
+        "cosine",
+        type,
+      );
+      assert.ok(statements[0].includes(`"embedding" ${prefix}vector(3)`));
+      assert.ok(
+        statements[1].includes(`"embedding" ${prefix}vector_cosine_ops`),
+      );
+      await runStatements(statements, async () => {
+        await client`
+          INSERT INTO indexing_test_products (id, description, embedding)
+          VALUES (1, 'first', '[1,0,0]'), (2, 'second', '[0,1,0]')
+        `;
+        const query = sql`
+          SELECT id FROM indexing_test_products
+          WHERE id @@@ pdb.all()
+          ORDER BY embedding <=> '[1,0,0]'
+          LIMIT 1
+        `;
+        assert.match(
+          JSON.stringify(await db.execute(sql`EXPLAIN (COSTS OFF) ${query}`)),
+          /TopKScanExecState/,
+        );
+        assert.match(JSON.stringify(await db.execute(query)), /"id":1/);
+      });
+    });
+  }
 
   it("generates and runs vector index SQL with all build options", async () => {
     const statements = await generateVectorIndexStatements({
