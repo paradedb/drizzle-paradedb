@@ -1,4 +1,13 @@
-import { and, desc, eq, inArray, sql, type SQLWrapper } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { alias, pgTable, serial, text } from "drizzle-orm/pg-core";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
@@ -953,6 +962,28 @@ describe("ParadeDB query language", () => {
 
     await query;
   });
+  it("searches an indexed scalar field within range bounds", async () => {
+    const items = db.select({ id: mockItems.id }).from(mockItems);
+    const query = items
+      .where(search.range(mockItems.rating, sql`int4range(${3}, ${5}, '[)')`))
+      .orderBy(mockItems.id);
+    const generated = query.toSQL();
+
+    assert.equal(
+      generated.sql,
+      `select "id" from "mock_items" where "mock_items"."rating" @@@ pdb.range(int4range($1, $2, '[)')) order by "mock_items"."id"`,
+    );
+    assert.deepStrictEqual(generated.params, [3, 5]);
+
+    const expected = await db
+      .select({ id: mockItems.id })
+      .from(mockItems)
+      .where(and(gte(mockItems.rating, 3), lt(mockItems.rating, 5)))
+      .orderBy(mockItems.id);
+    assert.ok(expected.length > 0);
+    assert.deepStrictEqual(await query, expected);
+  });
+
   it("runs range term with range element", async () => {
     const query = db
       .select({

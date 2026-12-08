@@ -249,7 +249,6 @@
     "pdb.empty",
     "pdb.fuzzy_term",
     "pdb.parse_with_field",
-    "pdb.range",
     "pdb.term_set",
 
     "pdb.tokenize_alias",
