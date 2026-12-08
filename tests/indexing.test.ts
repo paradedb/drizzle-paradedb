@@ -179,6 +179,11 @@ describe("ParadeDB indexing helpers", () => {
         statements[1].includes(`"embedding" ${prefix}vector_cosine_ops`),
       );
       await runStatements(statements, async () => {
+        if (process.env.PARADEDB_NATIVE_ONLY === "1") {
+          const installed =
+            await client`SELECT 1 FROM pg_extension WHERE extname = 'vector'`;
+          assert.equal(installed.length, 0);
+        }
         await client`
           INSERT INTO indexing_test_products (id, description, embedding)
           VALUES (1, 'first', '[1,0,0]'), (2, 'second', '[0,1,0]')
