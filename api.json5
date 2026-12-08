@@ -17,6 +17,7 @@
     "FN_PARSE":              "pdb.parse",
     "FN_PHRASE_PREFIX":      "pdb.phrase_prefix",
     "FN_REGEX_PHRASE":       "pdb.regex_phrase",
+    "FN_RANGE":              "pdb.range",
     "FN_RANGE_TERM":         "pdb.range_term",
     "FN_REGEX":              "pdb.regex",
     "FN_PROX_REGEX":         "pdb.prox_regex",
