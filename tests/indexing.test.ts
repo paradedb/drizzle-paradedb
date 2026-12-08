@@ -4,7 +4,10 @@ import {
   generateDrizzleJson,
   generateMigration,
 } from "drizzle-kit/api-postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import postgres from "postgres";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +16,7 @@ import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 
 import { indexing, search, tokenizer } from "../src/index.ts";
-import { client, db } from "./db.ts";
+import { client, connectionString, db } from "./db.ts";
 
 after(async () => {
   await client.end();
@@ -178,13 +181,9 @@ describe("ParadeDB indexing helpers", () => {
       assert.ok(
         statements[1].includes(`"embedding" ${prefix}vector_cosine_ops`),
       );
-      await runStatements(statements, async () => {
-        if (process.env.PARADEDB_NATIVE_ONLY === "1") {
-          const installed =
-            await client`SELECT 1 FROM pg_extension WHERE extname = 'vector'`;
-          assert.equal(installed.length, 0);
-        }
-        await client`
+      const verify = async (testClient: typeof client) => {
+        const testDb = drizzle({ client: testClient });
+        await testClient`
           INSERT INTO indexing_test_products (id, description, embedding)
           VALUES (1, 'first', '[1,0,0]'), (2, 'second', '[0,1,0]')
         `;
@@ -195,11 +194,24 @@ describe("ParadeDB indexing helpers", () => {
           LIMIT 1
         `;
         assert.match(
-          JSON.stringify(await db.execute(sql`EXPLAIN (COSTS OFF) ${query}`)),
+          JSON.stringify(
+            await testDb.execute(sql`EXPLAIN (COSTS OFF) ${query}`),
+          ),
           /TopKScanExecState/,
         );
-        assert.match(JSON.stringify(await db.execute(query)), /"id":1/);
-      });
+        assert.match(JSON.stringify(await testDb.execute(query)), /"id":1/);
+      };
+
+      if (type === indexing.vector) {
+        await withNativeVectorDatabase(async (testClient) => {
+          for (const statement of statements) {
+            await testClient.unsafe(statement);
+          }
+          await verify(testClient);
+        });
+      } else {
+        await runStatements(statements, () => verify(client));
+      }
     });
   }
 
@@ -383,5 +395,26 @@ async function runStatements(
     await verify?.();
   } finally {
     await db.execute(sql.raw(`DROP TABLE IF EXISTS indexing_test_products`));
+  }
+}
+
+async function withNativeVectorDatabase(
+  run: (testClient: typeof client) => Promise<void>,
+) {
+  const name = `native_vector_${randomUUID()}`;
+  await client`CREATE DATABASE ${client(name)} TEMPLATE template0`;
+  const testClient = postgres(connectionString, { database: name });
+  try {
+    await testClient`CREATE EXTENSION pg_search`;
+    const installed =
+      await testClient`SELECT 1 FROM pg_extension WHERE extname = 'vector'`;
+    assert.equal(installed.length, 0);
+    await run(testClient);
+  } finally {
+    try {
+      await testClient.end();
+    } finally {
+      await client`DROP DATABASE ${client(name)}`;
+    }
   }
 }
