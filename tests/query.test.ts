@@ -794,6 +794,23 @@ describe("ParadeDB query language", () => {
 
     await query;
   });
+  it("runs proximity exclusion", async () => {
+    const query = db
+      .select({ id: mockItems.id })
+      .from(mockItems)
+      .where(
+        search.proximity(
+          mockItems.description,
+          search.proxNot("shoes", "running", 0),
+        ),
+      );
+
+    const generated = query.toSQL();
+    assert.match(generated.sql, /pdb\.prox_not\(/);
+    assert.deepStrictEqual(generated.params, ["shoes", "running", 0, null]);
+    await query;
+  });
+
   it("runs proximity with array", async () => {
     const query = db
       .select({
