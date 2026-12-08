@@ -12,7 +12,7 @@ import { alias, pgTable, serial, text } from "drizzle-orm/pg-core";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 
-import { search, tokenizer } from "../src/index.ts";
+import { diagnostics, search, tokenizer } from "../src/index.ts";
 import { client, db } from "./db.ts";
 import { mockItems } from "./mock-items.ts";
 import {
@@ -1544,6 +1544,21 @@ describe("vector search", () => {
 });
 
 describe("synonym expansion", () => {
+  it("inspects an indexed synonym expansion", async () => {
+    const rows = await db.execute<diagnostics.SynonymExpansionResult>(
+      diagnostics.synonymExpansion("shop_synonyms_idx", "red sofa"),
+    );
+
+    assert.deepStrictEqual(rows[0], {
+      position: 0,
+      token: "red",
+      alternatives: ["red"],
+    });
+    assert.equal(rows[1]?.position, 1);
+    assert.equal(rows[1]?.token, "sofa");
+    assert.ok(rows[1]?.alternatives.includes("couch"));
+  });
+
   before(async () => {
     await db.execute(sql`DROP TABLE IF EXISTS shop_synonyms, synonyms`);
     await db.execute(

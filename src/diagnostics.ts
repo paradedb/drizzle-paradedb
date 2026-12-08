@@ -70,6 +70,19 @@ export function indexes(): SQL<IndexInfo[]> {
   return sql`SELECT * FROM pdb.indexes()`;
 }
 
+export type SynonymExpansionResult = {
+  position: number;
+  token: string;
+  alternatives: string[];
+};
+
+export function synonymExpansion(
+  index: string,
+  input: string,
+): SQL<SynonymExpansionResult[]> {
+  return sql`SELECT * FROM pdb.synonym_expansion(${index}::regclass, ${input})`;
+}
+
 function renderVerifyIndexOptions(options: VerifyIndexOptions): SQL {
   const args = collectVerifyOptions(options);
 
