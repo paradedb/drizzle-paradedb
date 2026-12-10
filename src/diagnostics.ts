@@ -150,14 +150,14 @@ export type VectorInfo = {
 };
 
 export function vectorInfo(index: string, field: string): SQL<VectorInfo[]> {
-  return sql`SELECT * FROM paradedb.vector_info(${index}::regclass, ${field}::text)`;
+  return sql`SELECT * FROM pdb.vector_info(${index}::regclass, ${field}::text)`;
 }
 
 export function vectorConfig(
   index: string,
   field: string,
 ): SQL<VectorConfig[]> {
-  return sql`SELECT * FROM paradedb.vector_config(${index}::regclass, ${field}::text)`;
+  return sql`SELECT * FROM pdb.vector_config(${index}::regclass, ${field}::text)`;
 }
 
 export function vectorEstimatorInfo(
@@ -172,5 +172,5 @@ export function vectorEstimatorInfo(
           queries.map((query) => sql`${JSON.stringify(query)}::pdb.vector`),
           sql`, `,
         )}]::pdb.vector[]`;
-  return sql`SELECT * FROM paradedb.vector_estimator_info(${index}::regclass, ${field}::text${queryArg})`;
+  return sql`SELECT * FROM pdb.vector_estimator_info(${index}::regclass, ${field}::text${queryArg})`;
 }

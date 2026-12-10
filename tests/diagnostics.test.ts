@@ -105,14 +105,14 @@ describe("ParadeDB index diagnostics helpers", () => {
     const info = dialect.sqlToQuery(vectorInfo("search_idx", "embedding"));
     assert.equal(
       info.sql,
-      "SELECT * FROM paradedb.vector_info($1::regclass, $2::text)",
+      "SELECT * FROM pdb.vector_info($1::regclass, $2::text)",
     );
     assert.deepStrictEqual(info.params, ["search_idx", "embedding"]);
 
     const config = dialect.sqlToQuery(vectorConfig("search_idx", "embedding"));
     assert.equal(
       config.sql,
-      "SELECT * FROM paradedb.vector_config($1::regclass, $2::text)",
+      "SELECT * FROM pdb.vector_config($1::regclass, $2::text)",
     );
     assert.deepStrictEqual(config.params, ["search_idx", "embedding"]);
 
@@ -121,7 +121,7 @@ describe("ParadeDB index diagnostics helpers", () => {
     );
     assert.equal(
       estimator.sql,
-      "SELECT * FROM paradedb.vector_estimator_info($1::regclass, $2::text)",
+      "SELECT * FROM pdb.vector_estimator_info($1::regclass, $2::text)",
     );
     assert.deepStrictEqual(estimator.params, ["search_idx", "embedding"]);
 
@@ -130,7 +130,7 @@ describe("ParadeDB index diagnostics helpers", () => {
     );
     assert.equal(
       estimatorWithQueries.sql,
-      "SELECT * FROM paradedb.vector_estimator_info($1::regclass, $2::text, ARRAY[$3::pdb.vector]::pdb.vector[])",
+      "SELECT * FROM pdb.vector_estimator_info($1::regclass, $2::text, ARRAY[$3::pdb.vector]::pdb.vector[])",
     );
     assert.deepStrictEqual(estimatorWithQueries.params, [
       "search_idx",
