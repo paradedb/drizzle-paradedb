@@ -35,7 +35,7 @@ async function explain(query: SQLWrapper): Promise<string> {
 before(async () => {
   await db.execute(sql`DROP TABLE IF EXISTS mock_items CASCADE`);
   await db.execute(sql`
-    CALL paradedb.create_paradedb_test_table(
+    CALL pdb.create_paradedb_test_table(
       schema_name => 'public',
       table_name => 'mock_items'
     );
