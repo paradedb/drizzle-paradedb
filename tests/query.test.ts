@@ -11,6 +11,15 @@ import {
   type MoreLikeThisOptions,
 } from "../src/search.ts";
 
+function selectDescriptions() {
+  return db
+    .select({
+      id: mockItems.id,
+      description: mockItems.description,
+    })
+    .from(mockItems);
+}
+
 const mockItemsWithSerialId = pgTable("mock_items", {
   id: serial("id").primaryKey(),
   description: text("description"),
@@ -87,13 +96,9 @@ describe("ParadeDB query language", () => {
   }
 
   it("runs basic matchAll", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.matchAll(mockItems.description, "running shoes"));
+    const query = selectDescriptions().where(
+      search.matchAll(mockItems.description, "running shoes"),
+    );
 
     const generated = query.toSQL();
 
@@ -103,16 +108,15 @@ describe("ParadeDB query language", () => {
     );
     assert.deepStrictEqual(generated.params, ["running shoes"]);
 
-    await query;
+    assert.deepStrictEqual(
+      (await query).map((row) => row.id),
+      [3],
+    );
   });
   it("runs matchAll with an array", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.matchAll(mockItems.description, ["running", "shoes"]));
+    const query = selectDescriptions().where(
+      search.matchAll(mockItems.description, ["running", "shoes"]),
+    );
 
     const generated = query.toSQL();
 
@@ -125,15 +129,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs matchAll with a database function argument", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.matchAll(mockItems.description, sql`lower(${"RUNNING SHOES"})`),
-      );
+    const query = selectDescriptions().where(
+      search.matchAll(mockItems.description, sql`lower(${"RUNNING SHOES"})`),
+    );
 
     const generated = query.toSQL();
 
@@ -146,21 +144,15 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs matchAll with a subquery argument", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.matchAll(
-          mockItems.description,
-          db
-            .select({ query: mockItems.description })
-            .from(mockItems)
-            .where(eq(mockItems.id, 1)),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.matchAll(
+        mockItems.description,
+        db
+          .select({ query: mockItems.description })
+          .from(mockItems)
+          .where(eq(mockItems.id, 1)),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -173,18 +165,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs matchAll with boost", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.matchAll(
-          mockItems.description,
-          search.boost("running shoes", 1.5),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.matchAll(
+        mockItems.description,
+        search.boost("running shoes", 1.5),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -197,18 +183,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs matchAll with const", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.matchAll(
-          mockItems.description,
-          search.constant("running shoes", 1.5),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.matchAll(
+        mockItems.description,
+        search.constant("running shoes", 1.5),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -221,18 +201,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs matchAll with tokenizer", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.matchAll(
-          mockItems.description,
-          search.tokenize("running shoes", tokenizer.simple()),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.matchAll(
+        mockItems.description,
+        search.tokenize("running shoes", tokenizer.simple()),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -245,21 +219,15 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs matchAll with tokenizer and relevance tuning", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.matchAll(
-          mockItems.description,
-          search.constant(
-            search.tokenize("running shoes", tokenizer.simple()),
-            1.5,
-          ),
+    const query = selectDescriptions().where(
+      search.matchAll(
+        mockItems.description,
+        search.constant(
+          search.tokenize("running shoes", tokenizer.simple()),
+          1.5,
         ),
-      );
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -272,18 +240,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("renders matchAny against an aliased field", () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.matchAny(
-          search.alias(mockItems.description, "description_simple"),
-          "running shoes",
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.matchAny(
+        search.alias(mockItems.description, "description_simple"),
+        "running shoes",
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -293,14 +255,48 @@ describe("ParadeDB query language", () => {
     );
     assert.deepStrictEqual(generated.params, ["running shoes"]);
   });
-  it("runs fuzzy with minimal arguments", async () => {
+  it("rejects invalid modifier arguments", () => {
+    assert.throws(() => search.fuzzy("shoe", 3), RangeError);
+    assert.throws(() => search.slop("shoe", -1), RangeError);
+    assert.throws(() => search.boost("shoe", Infinity), RangeError);
+    assert.throws(() => search.constant("shoe", NaN), RangeError);
+  });
+
+  it("keeps transposition cost in the third fuzzy argument", () => {
+    const term = search.fuzzy("abcd", 1, undefined, true);
     const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
+      .select()
       .from(mockItems)
-      .where(search.matchAll(mockItems.description, search.fuzzy("shose", 1)));
+      .where(search.matchAll(mockItems.description, term))
+      .toSQL();
+    assert.ok(query.sql.includes("::pdb.fuzzy(1, f, t)"));
+  });
+
+  it("matches no rows for an empty term array", async () => {
+    assert.deepStrictEqual(
+      await db
+        .select()
+        .from(mockItems)
+        .where(search.term(mockItems.description, [])),
+      [],
+    );
+  });
+
+  it("rejects repeated aggregate filters", () => {
+    assert.throws(
+      () =>
+        search
+          .agg({})
+          .filter(search.all(mockItems.id))
+          .filter(search.all(mockItems.id)),
+      /single aggregate filter/,
+    );
+  });
+
+  it("runs fuzzy with minimal arguments", async () => {
+    const query = selectDescriptions().where(
+      search.matchAll(mockItems.description, search.fuzzy("shose", 1)),
+    );
 
     const generated = query.toSQL();
 
@@ -313,18 +309,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs fuzzy with all arguments", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.matchAll(
-          mockItems.description,
-          search.fuzzy("shose", 1, true, false),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.matchAll(
+        mockItems.description,
+        search.fuzzy("shose", 1, true, false),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -337,13 +327,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs basic matchAny", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.matchAny(mockItems.description, "shose"));
+    const query = selectDescriptions().where(
+      search.matchAny(mockItems.description, "shose"),
+    );
 
     const generated = query.toSQL();
 
@@ -426,13 +412,7 @@ describe("ParadeDB query language", () => {
     );
   });
   it("runs basic exists query", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.exists(mockItems.rating));
+    const query = selectDescriptions().where(search.exists(mockItems.rating));
 
     const generated = query.toSQL();
 
@@ -569,13 +549,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs basic phrase", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.phrase(mockItems.description, "running shoes"));
+    const query = selectDescriptions().where(
+      search.phrase(mockItems.description, "running shoes"),
+    );
 
     const generated = query.toSQL();
 
@@ -588,15 +564,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs phrase with slop", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.phrase(mockItems.description, search.slop("running shoes", 2)),
-      );
+    const query = selectDescriptions().where(
+      search.phrase(mockItems.description, search.slop("running shoes", 2)),
+    );
 
     const generated = query.toSQL();
 
@@ -609,18 +579,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs phrase with slop and tokenizer", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.phrase(
-          mockItems.description,
-          search.slop(search.tokenize("running shoes", tokenizer.simple()), 2),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.phrase(
+        mockItems.description,
+        search.slop(search.tokenize("running shoes", tokenizer.simple()), 2),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -633,13 +597,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs phrase prefix", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.phrasePrefix(mockItems.description, ["running", "sh"]));
+    const query = selectDescriptions().where(
+      search.phrasePrefix(mockItems.description, ["running", "sh"]),
+    );
 
     const generated = query.toSQL();
 
@@ -652,13 +612,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs phrase prefix with max expansions", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.phrasePrefix(mockItems.description, ["running", "sh"], 3));
+    const query = selectDescriptions().where(
+      search.phrasePrefix(mockItems.description, ["running", "sh"], 3),
+    );
 
     const generated = query.toSQL();
 
@@ -671,13 +627,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs regex phrase", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.regexPhrase(mockItems.description, ["ru.*", "shoes"]));
+    const query = selectDescriptions().where(
+      search.regexPhrase(mockItems.description, ["ru.*", "shoes"]),
+    );
 
     const generated = query.toSQL();
 
@@ -690,18 +642,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs regex phrase with options", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.regexPhrase(mockItems.description, ["ru.*", "shoes"], {
-          slop: 1,
-          maxExpansions: 100,
-        }),
-      );
+    const query = selectDescriptions().where(
+      search.regexPhrase(mockItems.description, ["ru.*", "shoes"], {
+        slop: 1,
+        maxExpansions: 100,
+      }),
+    );
 
     const generated = query.toSQL();
 
@@ -714,18 +660,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs basic proximity", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.proximity(
-          mockItems.description,
-          search.proxStr("sleek").within(1, "shoes"),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.proximity(
+        mockItems.description,
+        search.proxStr("sleek").within(1, "shoes"),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -738,18 +678,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs ordered proximity", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.proximity(
-          mockItems.description,
-          search.proxStr("sleek").within(1, "shoes", true),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.proximity(
+        mockItems.description,
+        search.proxStr("sleek").within(1, "shoes", true),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -762,18 +696,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs proximity with regex", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.proximity(
-          mockItems.description,
-          search.proxRegex("sl.*", 100).within(1, "shoes"),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.proximity(
+        mockItems.description,
+        search.proxRegex("sl.*", 100).within(1, "shoes"),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -803,20 +731,12 @@ describe("ParadeDB query language", () => {
   });
 
   it("runs proximity with array", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.proximity(
-          mockItems.description,
-          search
-            .proxArray(search.proxRegex("sl.*"), "white")
-            .within(1, "shoes"),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.proximity(
+        mockItems.description,
+        search.proxArray(search.proxRegex("sl.*"), "white").within(1, "shoes"),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -829,21 +749,15 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs chained proximity", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.proximity(
-          mockItems.description,
-          search
-            .proxStr("sleek")
-            .within(1, "running")
-            .within(2, search.proxArray("sneakers", search.proxRegex("sho.*"))),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.proximity(
+        mockItems.description,
+        search
+          .proxStr("sleek")
+          .within(1, "running")
+          .within(2, search.proxArray("sneakers", search.proxRegex("sho.*"))),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -863,20 +777,14 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs right associative proximity", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.proximity(
-          mockItems.description,
-          search
-            .proxStr("sleek")
-            .within(1, search.proxStr("running").within(1, "shoes")),
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.proximity(
+        mockItems.description,
+        search
+          .proxStr("sleek")
+          .within(1, search.proxStr("running").within(1, "shoes")),
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -895,13 +803,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs basic term", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.term(mockItems.description, "running shoes"));
+    const query = selectDescriptions().where(
+      search.term(mockItems.description, "running shoes"),
+    );
 
     const generated = query.toSQL();
 
@@ -914,13 +818,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs term with array", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.term(mockItems.description, ["running", "shoes"]));
+    const query = selectDescriptions().where(
+      search.term(mockItems.description, ["running", "shoes"]),
+    );
 
     const generated = query.toSQL();
 
@@ -933,13 +833,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs regex", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.regex(mockItems.description, "ru.*"));
+    const query = selectDescriptions().where(
+      search.regex(mockItems.description, "ru.*"),
+    );
 
     const generated = query.toSQL();
 
@@ -952,13 +848,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs regex with boost", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.boost(search.regex(mockItems.description, "ru.*"), 2));
+    const query = selectDescriptions().where(
+      search.boost(search.regex(mockItems.description, "ru.*"), 2),
+    );
 
     const generated = query.toSQL();
 
@@ -1009,13 +901,7 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs query with pdb.all()", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.all(mockItems.description));
+    const query = selectDescriptions().where(search.all(mockItems.description));
 
     const generated = query.toSQL();
 
@@ -1175,15 +1061,9 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs parse", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.parse(mockItems.id, "description:(sleek shoes) AND rating:>3"),
-      );
+    const query = selectDescriptions().where(
+      search.parse(mockItems.id, "description:(sleek shoes) AND rating:>3"),
+    );
 
     const generated = query.toSQL();
 
@@ -1198,18 +1078,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs parse with options", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.parse(mockItems.id, "description:(sleek shoes)", {
-          lenient: true,
-          conjunctionMode: true,
-        }),
-      );
+    const query = selectDescriptions().where(
+      search.parse(mockItems.id, "description:(sleek shoes)", {
+        lenient: true,
+        conjunctionMode: true,
+      }),
+    );
 
     const generated = query.toSQL();
 
@@ -1226,18 +1100,12 @@ describe("ParadeDB query language", () => {
     await query;
   });
   it("runs more_like_this with document", async () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.moreLikeThisDocument(mockItems.id, {
-          description: "Sleek running shoes",
-          category: "footwear",
-        }),
-      );
+    const query = selectDescriptions().where(
+      search.moreLikeThisDocument(mockItems.id, {
+        description: "Sleek running shoes",
+        category: "footwear",
+      }),
+    );
 
     const generated = query.toSQL();
 
@@ -1254,13 +1122,9 @@ describe("ParadeDB query language", () => {
   // more_like_this without a field list reads every indexed column, which
   // errors on the vector column in search_idx, so these two stay render-only.
   it("renders basic more_like_this with id", () => {
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.moreLikeThisId(mockItems.id, 12));
+    const query = selectDescriptions().where(
+      search.moreLikeThisId(mockItems.id, 12),
+    );
 
     const generated = query.toSQL();
 
@@ -1297,22 +1161,16 @@ describe("ParadeDB query language", () => {
       maxWordLength: 1000,
       stopwords: ["the", "a"],
     };
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(
-        search.moreLikeThisDocument(
-          mockItems.id,
-          {
-            description: "Sleek running shoes",
-            category: "footwear",
-          },
-          options,
-        ),
-      );
+    const query = selectDescriptions().where(
+      search.moreLikeThisDocument(
+        mockItems.id,
+        {
+          description: "Sleek running shoes",
+          category: "footwear",
+        },
+        options,
+      ),
+    );
 
     const generated = query.toSQL();
 
@@ -1345,13 +1203,9 @@ describe("ParadeDB query language", () => {
       maxWordLength: 1000,
       stopwords: ["the", "a"],
     };
-    const query = db
-      .select({
-        id: mockItems.id,
-        description: mockItems.description,
-      })
-      .from(mockItems)
-      .where(search.moreLikeThisId(mockItems.id, 12, options));
+    const query = selectDescriptions().where(
+      search.moreLikeThisId(mockItems.id, 12, options),
+    );
 
     const generated = query.toSQL();
 
@@ -1451,59 +1305,23 @@ describe("ParadeDB query language", () => {
 describe("vector search", () => {
   const queryVector = [1, 2, 3, 4, 5, 6, 7, 8];
 
-  it("runs a top-k l2 vector search", async () => {
-    const query = db
-      .select({ id: mockItems.id })
-      .from(mockItems)
-      .orderBy(search.l2Distance(mockItems.embedding, queryVector))
-      .limit(5);
-
-    const generated = query.toSQL();
-
-    assert.equal(
-      generated.sql,
-      `select "id" from "mock_items" order by "mock_items"."embedding" <-> $1 limit $2`,
-    );
-    assert.deepStrictEqual(generated.params, [JSON.stringify(queryVector), 5]);
-
-    await query;
-  });
-
-  it("runs a top-k cosine vector search", async () => {
-    const query = db
-      .select({ id: mockItems.id })
-      .from(mockItems)
-      .orderBy(search.cosineDistance(mockItems.embedding, queryVector))
-      .limit(5);
-
-    const generated = query.toSQL();
-
-    assert.equal(
-      generated.sql,
-      `select "id" from "mock_items" order by "mock_items"."embedding" <=> $1 limit $2`,
-    );
-    assert.deepStrictEqual(generated.params, [JSON.stringify(queryVector), 5]);
-
-    await query;
-  });
-
-  it("runs a top-k inner product vector search", async () => {
-    const query = db
-      .select({ id: mockItems.id })
-      .from(mockItems)
-      .orderBy(search.innerProduct(mockItems.embedding, queryVector))
-      .limit(5);
-
-    const generated = query.toSQL();
-
-    assert.equal(
-      generated.sql,
-      `select "id" from "mock_items" order by "mock_items"."embedding" <#> $1 limit $2`,
-    );
-    assert.deepStrictEqual(generated.params, [JSON.stringify(queryVector), 5]);
-
-    await query;
-  });
+  for (const [metric, operator] of [
+    [search.l2Distance, "<->"],
+    [search.cosineDistance, "<=>"],
+    [search.innerProduct, "<#>"],
+  ] as const) {
+    it(`runs a top-k search using ${operator}`, async () => {
+      const query = db
+        .select({ id: mockItems.id })
+        .from(mockItems)
+        .orderBy(metric(mockItems.embedding, queryVector))
+        .limit(5);
+      const { sql, params } = query.toSQL();
+      assert.ok(sql.includes(` ${operator} $1`), sql);
+      assert.deepStrictEqual(params, [JSON.stringify(queryVector), 5]);
+      assert.equal((await query).length, 5);
+    });
+  }
 
   it("runs a filtered vector search", async () => {
     const query = db
