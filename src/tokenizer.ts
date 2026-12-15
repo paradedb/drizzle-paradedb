@@ -70,60 +70,26 @@ export function whitespace(options?: TokenizerOptions) {
   return { name: "whitespace", args: [], options };
 }
 
-function renderArg(value: TokenizerArg): string {
-  if (typeof value === "boolean") {
-    return value ? "true" : "false";
-  }
-
-  if (typeof value === "number") {
-    return String(value);
-  }
-
-  return quote(value);
-}
-
-function renderOptionValue(value: TokenizerArg): string {
-  if (typeof value === "boolean") {
-    return value ? "true" : "false";
-  }
-
-  return String(value);
-}
-
 function quote(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
-export function renderTokenizer({
-  name,
-  args = [],
-  options,
-}: Tokenizer): string {
-  const renderedArgs = args.map(renderArg);
-  for (const [key, value] of Object.entries(options ?? {})) {
-    renderedArgs.push(quote(`${key}=${renderOptionValue(value)}`));
-  }
-
-  if (renderedArgs.length === 0) {
-    return `pdb.${name}`;
-  }
-
-  return `pdb.${name}(${renderedArgs.join(",")})`;
+function render(
+  { name, args = [], options }: Tokenizer,
+  formatString: (value: string) => string,
+) {
+  const values = args.map((arg) =>
+    typeof arg === "string" ? formatString(arg) : String(arg),
+  );
+  for (const [key, value] of Object.entries(options ?? {}))
+    values.push(formatString(`${key}=${value}`));
+  return values.length ? `${name}(${values.join(",")})` : name;
 }
 
-export function renderSearchTokenizer({
-  name,
-  args = [],
-  options,
-}: Tokenizer): string {
-  const renderedArgs = args.map(renderOptionValue);
-  for (const [key, value] of Object.entries(options ?? {})) {
-    renderedArgs.push(`${key}=${renderOptionValue(value)}`);
-  }
+export function renderTokenizer(tokenizer: Tokenizer): string {
+  return "pdb." + render(tokenizer, quote);
+}
 
-  if (renderedArgs.length === 0) {
-    return name;
-  }
-
-  return `${name}(${renderedArgs.join(",")})`;
+export function renderSearchTokenizer(tokenizer: Tokenizer): string {
+  return render(tokenizer, String);
 }
