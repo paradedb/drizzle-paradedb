@@ -23,6 +23,18 @@ after(async () => {
 });
 
 describe("ParadeDB indexing helpers", () => {
+  it("quotes tokenizer arguments and options only in SQL", () => {
+    const value = tokenizer.regexPattern("a'b", { lowercase: false });
+    assert.equal(
+      tokenizer.renderTokenizer(value),
+      "pdb.regex_pattern('a''b','lowercase=false')",
+    );
+    assert.equal(
+      tokenizer.renderSearchTokenizer(value),
+      "regex_pattern(a'b,lowercase=false)",
+    );
+  });
+
   it("generates and runs an index with a tokenized first field", async () => {
     const products = pgTable(
       "indexing_test_products",
