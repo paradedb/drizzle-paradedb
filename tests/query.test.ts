@@ -51,6 +51,50 @@ after(async () => {
   await client.end();
 });
 
+describe("ParadeDB index diagnostics", () => {
+  it("reports the indexed documents across segments", async () => {
+    const indexes = await db.execute<diagnostics.IndexInfo>(
+      diagnostics.indexes(),
+    );
+    const segments = await db.execute<diagnostics.IndexSegment>(
+      diagnostics.indexSegments("search_idx"),
+    );
+    assert.equal(
+      Number(indexes.find((row) => row.indexname === "search_idx")?.total_docs),
+      41,
+    );
+    assert.equal(
+      segments.reduce((count, row) => count + Number(row.num_docs), 0),
+      41,
+    );
+  });
+
+  it("verifies the index by name and by pattern", async () => {
+    const checks = await db.execute<diagnostics.VerifyIndexResult>(
+      diagnostics.verifyIndex("search_idx", { heapAllIndexed: true }),
+    );
+    assert.ok(checks.length && checks.every((row) => row.passed));
+    const matches = await db.execute<diagnostics.VerifyAllIndexesResult>(
+      diagnostics.verifyAllIndexes({ indexPattern: "search_idx" }),
+    );
+    assert.ok(
+      matches.length &&
+        matches.every((row) => row.indexname === "search_idx" && row.passed),
+    );
+  });
+
+  it("reports the vector field and quantization settings", async () => {
+    const [config] = await db.execute<diagnostics.VectorConfig>(
+      diagnostics.vectorConfig("search_idx", "embedding"),
+    );
+    const [segment] = await db.execute<diagnostics.VectorInfo>(
+      diagnostics.vectorInfo("search_idx", "embedding"),
+    );
+    assert.equal(segment.vector_field, "embedding");
+    assert.equal(segment.quantized, config.quantized);
+  });
+});
+
 describe("ParadeDB query language", () => {
   for (const visibility of [undefined, false, "transaction"] as const) {
     it(`combines facets across groups with visibility ${visibility}`, async () => {

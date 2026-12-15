@@ -23,6 +23,11 @@ export type VerifyIndexResult = {
   details: string;
 };
 
+export type VerifyAllIndexesResult = VerifyIndexResult & {
+  schemaname: string;
+  indexname: string;
+};
+
 export type IndexSegment = {
   partition_name: string;
   segment_idx: number;
@@ -50,7 +55,7 @@ export function verifyIndex(
 
 export function verifyAllIndexes(
   options: VerifyAllIndexesOptions = {},
-): SQL<VerifyIndexResult[]> {
+): SQL<VerifyAllIndexesResult[]> {
   const args: SQL[] = [];
 
   if (options.schemaPattern !== undefined)
