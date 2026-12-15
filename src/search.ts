@@ -1,3 +1,4 @@
+import { namedArgs } from "./sql.ts";
 import {
   type AnyColumn,
   Column,
@@ -24,14 +25,19 @@ export { cosineDistance, innerProduct, l2Distance } from "drizzle-orm";
 type SearchValue = string | string[] | SQLWrapper;
 
 export function boost(value: SearchValue, factor: number): SQL {
+  if (!Number.isFinite(factor))
+    throw new RangeError("Expected a finite number");
   return sql`${renderSearchValue(value)}::pdb.boost(${sql.raw(String(factor))})`;
 }
 
 export function constant(value: SearchValue, score: number): SQL {
+  if (!Number.isFinite(score)) throw new RangeError("Expected a finite number");
   return sql`${renderSearchValue(value)}::pdb.const(${sql.raw(String(score))})`;
 }
 
 export function slop(value: SearchValue, n: number): SQL {
+  if (!Number.isSafeInteger(n) || n < 0)
+    throw new RangeError("Expected non-negative slop");
   return sql`${renderSearchValue(value)}::pdb.slop(${sql.raw(String(n))})`;
 }
 
@@ -41,8 +47,11 @@ export function fuzzy(
   prefix?: boolean,
   transpositionCostOne?: boolean,
 ): SQL {
+  if (!Number.isInteger(distance) || distance < 0 || distance > 2)
+    throw new RangeError("Fuzzy distance must be 0, 1 or 2");
   const args = [String(distance)];
-  if (prefix !== undefined) args.push(prefix ? "t" : "f");
+  if (prefix !== undefined || transpositionCostOne !== undefined)
+    args.push(prefix ? "t" : "f");
   if (transpositionCostOne !== undefined)
     args.push(transpositionCostOne ? "t" : "f");
 
@@ -102,20 +111,14 @@ export function snippets(
 }
 
 function renderSnippetOptions(options: SnippetsOptions = {}): SQL {
-  const args: SQL[] = [];
-
-  if (options.startTag !== undefined)
-    args.push(sql`start_tag => ${options.startTag}`);
-  if (options.endTag !== undefined)
-    args.push(sql`end_tag => ${options.endTag}`);
-  if (options.maxNumChars !== undefined)
-    args.push(sql`max_num_chars => ${options.maxNumChars}`);
-  if (options.limit !== undefined) args.push(sql`"limit" => ${options.limit}`);
-  if (options.offset !== undefined)
-    args.push(sql`"offset" => ${options.offset}`);
-  if (options.sortBy !== undefined)
-    args.push(sql`sort_by => ${options.sortBy}`);
-
+  const args = namedArgs({
+    start_tag: options.startTag,
+    end_tag: options.endTag,
+    max_num_chars: options.maxNumChars,
+    limit: options.limit,
+    offset: options.offset,
+    sort_by: options.sortBy,
+  });
   return args.length ? sql`, ${sql.join(args, sql`, `)}` : sql``;
 }
 
@@ -225,12 +228,10 @@ export function regexPhrase(
   phrases: string[],
   options: RegexPhraseOptions = {},
 ): SQL<boolean> {
-  const args = [renderStringArray(phrases)];
-
-  if (options.slop !== undefined) args.push(sql`slop => ${options.slop}`);
-  if (options.maxExpansions !== undefined)
-    args.push(sql`max_expansions => ${options.maxExpansions}`);
-
+  const args = [
+    renderStringArray(phrases),
+    ...namedArgs({ slop: options.slop, max_expansions: options.maxExpansions }),
+  ];
   return sql<boolean>`${column} @@@ pdb.regex_phrase(${sql.join(args, sql`, `)})`;
 }
 
@@ -373,13 +374,13 @@ export function parse(
     return sql<boolean>`${column} @@@ ${query}`;
   }
 
-  const args = [sql`${query}`];
-
-  if (options.lenient !== undefined)
-    args.push(sql`lenient => ${options.lenient}`);
-  if (options.conjunctionMode !== undefined)
-    args.push(sql`conjunction_mode => ${options.conjunctionMode}`);
-
+  const args = [
+    sql`${query}`,
+    ...namedArgs({
+      lenient: options.lenient,
+      conjunction_mode: options.conjunctionMode,
+    }),
+  ];
   return sql<boolean>`${column} @@@ pdb.parse(${sql.join(args, sql`, `)})`;
 }
 
@@ -421,24 +422,16 @@ export function moreLikeThisId(
 }
 
 function collectMoreLikeThisOptions(options: MoreLikeThisOptions): SQL[] {
-  const args: SQL[] = [];
-  if (options?.fields !== undefined)
-    args.push(sql`fields => ${renderStringArray(options.fields)}`);
-  if (options?.minTermFrequency !== undefined)
-    args.push(sql`min_term_frequency => ${options.minTermFrequency}`);
-  if (options?.minDocFrequency !== undefined)
-    args.push(sql`min_doc_frequency => ${options.minDocFrequency}`);
-  if (options?.maxDocFrequency !== undefined)
-    args.push(sql`max_doc_frequency => ${options.maxDocFrequency}`);
-  if (options?.maxQueryTerms !== undefined)
-    args.push(sql`max_query_terms => ${options.maxQueryTerms}`);
-  if (options?.minWordLength !== undefined)
-    args.push(sql`min_word_length => ${options.minWordLength}`);
-  if (options?.maxWordLength !== undefined)
-    args.push(sql`max_word_length => ${options.maxWordLength}`);
-  if (options?.stopwords !== undefined)
-    args.push(sql`stopwords => ${renderStringArray(options.stopwords)}`);
-  return args;
+  return namedArgs({
+    fields: options.fields && renderStringArray(options.fields),
+    min_term_frequency: options.minTermFrequency,
+    min_doc_frequency: options.minDocFrequency,
+    max_doc_frequency: options.maxDocFrequency,
+    max_query_terms: options.maxQueryTerms,
+    min_word_length: options.minWordLength,
+    max_word_length: options.maxWordLength,
+    stopwords: options.stopwords && renderStringArray(options.stopwords),
+  });
 }
 
 export class Agg extends SQL {
@@ -451,13 +444,19 @@ export class Agg extends SQL {
     this.windowBaseExpr = windowBaseExpr;
   }
 
+  private filtered = false;
+
   filter(where: SQLWrapper): Agg {
+    if (this.filtered)
+      throw new Error("Combine predicates in a single aggregate filter");
     const expr = sql`${this} FILTER (WHERE ${where})`;
-    return new Agg(
+    const result = new Agg(
       expr,
       sql`${this.windowBaseExpr} FILTER (WHERE ${where}) OVER ()`,
       expr,
     );
+    result.filtered = true;
+    return result;
   }
 
   over(): SQL {
@@ -520,5 +519,7 @@ function renderSearchValue(value: SearchValue): SQL {
 }
 
 function renderStringArray(values: string[]): SQL {
-  return sql`ARRAY[${sql.join(values, sql`, `)}]`;
+  return values.length
+    ? sql`ARRAY[${sql.join(values, sql`, `)}]`
+    : sql`ARRAY[]::text[]`;
 }
