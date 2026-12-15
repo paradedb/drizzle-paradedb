@@ -1,6 +1,9 @@
 import { namedArgs } from "./sql.ts";
 import {
   type AnyColumn,
+  cosineDistance as drizzleCosineDistance,
+  innerProduct as drizzleInnerProduct,
+  l2Distance as drizzleL2Distance,
   Column,
   getColumnTable,
   getTableAsAliasSQL,
@@ -20,7 +23,25 @@ import {
 } from "drizzle-orm";
 import { type Tokenizer, renderTokenizer } from "./tokenizer.ts";
 
-export { cosineDistance, innerProduct, l2Distance } from "drizzle-orm";
+// Drizzle returns untyped SQL. A nullable column or scalar subquery can yield NULL.
+type Distance = <
+  C extends SQLWrapper,
+  V extends Parameters<typeof drizzleL2Distance>[1],
+>(
+  column: C,
+  value: V,
+) => SQL<
+  C extends AnyColumn<{ notNull: true }>
+    ? V extends string | number[] | string[]
+      ? number
+      : number | null
+    : number | null
+>;
+
+export const l2Distance = drizzleL2Distance as Distance;
+export const cosineDistance = drizzleCosineDistance as Distance;
+/** Negative inner product. Sort ascending for the largest inner products first. */
+export const innerProduct = drizzleInnerProduct as Distance;
 
 type SearchValue = string | string[] | SQLWrapper;
 
