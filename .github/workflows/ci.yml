@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-and-validate:
+  matrix-tests:
     name: Node ${{ matrix.node-version }} / PG ${{ matrix.postgres-version }}
     runs-on: ubuntu-latest
     strategy:
@@ -60,15 +60,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
-      - name: Check formatting
-        run: pnpm format:check
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Build
-        run: pnpm build
-
       - name: Run tests
         run: pnpm test
 
@@ -82,8 +73,8 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  check-api-coverage:
-    name: Check API Coverage
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
 
     steps:
@@ -117,6 +108,12 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Typecheck
+        run: pnpm typecheck
 
       - name: Package install smoke test
         run: bash scripts/smoke_package_install.sh
