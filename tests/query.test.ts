@@ -69,9 +69,14 @@ describe("ParadeDB index diagnostics", () => {
       diagnostics.indexSegments("search_idx"),
     );
     assert.equal(
-      Number(indexes.find((row) => row.indexname === "search_idx")?.total_docs),
-      41,
+      indexes.find((row) => row.indexname === "search_idx")?.total_docs,
+      "41",
     );
+    for (const segment of segments) {
+      assert.equal(typeof segment.num_docs, "string");
+      assert.equal(segment.num_deleted, "0");
+      assert.equal(segment.max_doc, segment.num_docs);
+    }
     assert.equal(
       segments.reduce((count, row) => count + Number(row.num_docs), 0),
       41,
@@ -169,8 +174,10 @@ describe("ParadeDB query language", () => {
       `select "id", "description" from "mock_items" where "mock_items"."description" &&& ARRAY[$1, $2]`,
     );
     assert.deepStrictEqual(generated.params, ["running", "shoes"]);
-
-    await query;
+    assert.deepStrictEqual(
+      (await query).map((row) => row.id),
+      [3],
+    );
   });
   it("runs matchAll with a database function argument", async () => {
     const query = selectDescriptions().where(
@@ -184,8 +191,10 @@ describe("ParadeDB query language", () => {
       `select "id", "description" from "mock_items" where "mock_items"."description" &&& lower($1)`,
     );
     assert.deepStrictEqual(generated.params, ["RUNNING SHOES"]);
-
-    await query;
+    assert.deepStrictEqual(
+      (await query).map((row) => row.id),
+      [3],
+    );
   });
   it("runs matchAll with a subquery argument", async () => {
     const query = selectDescriptions().where(
@@ -1372,7 +1381,7 @@ describe("vector search", () => {
     [search.cosineDistance, "<=>"],
     [search.innerProduct, "<#>"],
   ] as const) {
-    it(`runs a top-k search using ${operator}`, async () => {
+    it(`orders by ${operator}`, async () => {
       const query = db
         .select({ id: mockItems.id })
         .from(mockItems)
@@ -1381,7 +1390,10 @@ describe("vector search", () => {
       const { sql, params } = query.toSQL();
       assert.ok(sql.includes(` ${operator} $1`), sql);
       assert.deepStrictEqual(params, [JSON.stringify(queryVector), 5]);
-      assert.equal((await query).length, 5);
+      assert.deepStrictEqual(
+        (await query).map((row) => row.id),
+        [4, 23, 2, 3, 37],
+      );
     });
   }
 
@@ -1405,7 +1417,10 @@ describe("vector search", () => {
       2,
     ]);
 
-    await query;
+    assert.deepStrictEqual(
+      (await query).map((row) => row.id),
+      [4, 3],
+    );
   });
 });
 
