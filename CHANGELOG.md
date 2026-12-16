@@ -4,10 +4,19 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-15
+
 ### Changed
 
 - **Breaking:** Require ParadeDB / pg_search 0.28.1 or newer.
 - `vectorInfo`, `vectorConfig` and `vectorEstimatorInfo` call the `pdb` functions in place of the `paradedb` ones, which ParadeDB has deprecated.
+
+### Fixed
+
+- Preserve fuzzy transposition settings when the prefix option is omitted and handle empty search arrays.
+- Return nullable types for missing snippets, snippet positions and distances involving nullable vectors.
+- Type document counts as strings to match how postgres.js reads PostgreSQL `bigint` values.
+- Reject invalid tokenizer names before rendering SQL.
 
 ## [0.10.0] - 2026-12-08
 
@@ -111,6 +120,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - Support for the ParadeDB query language, index management, and diagnostics.
 
+[0.11.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.7.1...v0.8.0

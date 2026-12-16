@@ -10,6 +10,7 @@ const result = spawnSync(
   [
     "--experimental-strip-types",
     "--test",
+    "--test-concurrency=1",
     "--experimental-test-coverage",
     "--test-coverage-include=src/**/*.ts",
     "--test-reporter=spec",
