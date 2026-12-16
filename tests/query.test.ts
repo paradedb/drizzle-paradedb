@@ -509,6 +509,21 @@ describe("ParadeDB query language", () => {
 
     await query;
   });
+  it("returns null when only another field matches", async () => {
+    const rows = await db
+      .select({
+        snippet: search.snippet(mockItems.description),
+        positions: search.snippetPositions(mockItems.description),
+      })
+      .from(mockItems)
+      .where(search.matchAny(mockItems.category, "electronics"))
+      .limit(1);
+    const expected = {
+      snippet: null,
+      positions: null,
+    } satisfies (typeof rows)[number];
+    assert.deepStrictEqual(rows, [expected]);
+  });
   it("runs snippet with options", async () => {
     const query = db
       .select({
@@ -891,20 +906,23 @@ describe("ParadeDB query language", () => {
 
     await query;
   });
-  it("runs regex with boost", async () => {
-    const query = selectDescriptions().where(
-      search.boost(search.regex(mockItems.description, "ru.*"), 2),
+  it("doubles regex scores with a boost of two", async () => {
+    const regex = search.regex(mockItems.description, "key.*");
+    const scored = () =>
+      db
+        .select({ id: mockItems.id, score: search.score(mockItems.id) })
+        .from(mockItems)
+        .orderBy(mockItems.id);
+    const query = scored().where(search.boost(regex, 2));
+    const { sql, params } = query.toSQL();
+    assert.ok(sql.includes("pdb.regex($1)::pdb.boost(2)"));
+    assert.deepStrictEqual(params, ["key.*"]);
+    const rows = await scored().where(regex);
+    assert.ok(rows.length > 0 && rows[0].score > 0);
+    assert.deepStrictEqual(
+      await query,
+      rows.map(({ id, score }) => ({ id, score: score * 2 })),
     );
-
-    const generated = query.toSQL();
-
-    assert.equal(
-      generated.sql,
-      `select "id", "description" from "mock_items" where "mock_items"."description" @@@ pdb.regex($1)::pdb.boost(2)`,
-    );
-    assert.deepStrictEqual(generated.params, ["ru.*"]);
-
-    await query;
   });
   it("runs range term with range element", async () => {
     const query = db
