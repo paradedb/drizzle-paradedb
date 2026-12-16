@@ -29,13 +29,14 @@ export type VerifyAllIndexesResult = VerifyIndexResult & {
   indexname: string;
 };
 
+// postgres.js returns PostgreSQL bigint counts as strings to preserve precision.
 export type IndexSegment = {
   partition_name: string;
   segment_idx: number;
   segment_id: string;
-  num_docs: number;
-  num_deleted: number;
-  max_doc: number;
+  num_docs: string;
+  num_deleted: string;
+  max_doc: string;
 };
 
 export type IndexInfo = {
@@ -44,7 +45,7 @@ export type IndexInfo = {
   indexname: string;
   indexrelid: number;
   num_segments: number;
-  total_docs: number;
+  total_docs: string;
 };
 
 export function verifyIndex(

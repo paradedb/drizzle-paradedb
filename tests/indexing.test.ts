@@ -35,6 +35,18 @@ describe("ParadeDB indexing helpers", () => {
     );
   });
 
+  it("rejects invalid tokenizer names", () => {
+    const invalid = { name: "not a name" };
+    assert.throws(
+      () => tokenizer.renderTokenizer(invalid),
+      /Invalid tokenizer name/,
+    );
+    assert.throws(
+      () => tokenizer.renderSearchTokenizer(invalid),
+      /Invalid tokenizer name/,
+    );
+  });
+
   it("generates and runs an index with a tokenized first field", async () => {
     const products = pgTable(
       "indexing_test_products",

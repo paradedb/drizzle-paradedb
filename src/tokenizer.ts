@@ -78,6 +78,8 @@ function render(
   { name, args = [], options }: Tokenizer,
   formatString: (value: string) => string,
 ) {
+  if (!/^[a-z_][a-z_0-9]*$/.test(name))
+    throw new Error("Invalid tokenizer name");
   const values = args.map((arg) =>
     typeof arg === "string" ? formatString(arg) : String(arg),
   );
