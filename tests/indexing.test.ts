@@ -23,6 +23,18 @@ after(async () => {
 });
 
 describe("ParadeDB indexing helpers", () => {
+  it("quotes tokenizer arguments and options only in SQL", () => {
+    const value = tokenizer.regexPattern("a'b", { lowercase: false });
+    assert.equal(
+      tokenizer.renderTokenizer(value),
+      "pdb.regex_pattern('a''b','lowercase=false')",
+    );
+    assert.equal(
+      tokenizer.renderSearchTokenizer(value),
+      "regex_pattern(a'b,lowercase=false)",
+    );
+  });
+
   it("generates and runs an index with a tokenized first field", async () => {
     const products = pgTable(
       "indexing_test_products",
@@ -218,7 +230,7 @@ describe("ParadeDB indexing helpers", () => {
     const statements = await generateVectorIndexStatements({
       trainingSampleRatio: 0.01,
       targetLeafSize: 32,
-      partitionBy: ["id"],
+      partitionBy: ["embedding"],
       targetSegmentCount: 8,
       quantization: 0,
       layerSizes: "0",
@@ -228,7 +240,7 @@ describe("ParadeDB indexing helpers", () => {
 
     assert.deepStrictEqual(
       statements[1],
-      `CREATE INDEX "indexing_test_products_idx" ON "indexing_test_products" USING paradedb ("id",(("description")::pdb.simple),"embedding" pdb.vector_l2_ops) WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='id', target_segment_count=8, quantization='0', layer_sizes='0', background_layer_sizes='100MB, 1GB', mutable_segment_rows=0);`,
+      `CREATE INDEX "indexing_test_products_idx" ON "indexing_test_products" USING paradedb ("id",(("description")::pdb.simple),"embedding" pdb.vector_l2_ops) WITH (training_sample_ratio=0.01, target_leaf_size=32, partition_by='embedding', target_segment_count=8, quantization='0', layer_sizes='0', background_layer_sizes='100MB, 1GB', mutable_segment_rows=0);`,
     );
 
     await runStatements(statements);

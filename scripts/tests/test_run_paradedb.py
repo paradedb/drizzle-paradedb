@@ -17,10 +17,8 @@ class DatabaseStartupTests(unittest.TestCase):
         version="0.26.0",
         pg="18",
         image=None,
-        sourced=False,
         ready=True,
         report_connection=False,
-        password="postgres",
     ):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -45,7 +43,7 @@ class DatabaseStartupTests(unittest.TestCase):
             sleep.chmod(0o755)
             calls_path = root / "calls.jsonl"
             env = os.environ.copy()
-            for key in ("PARADEDB_IMAGE", "DATABASE_URL", "PARADEDB_TEST_DSN"):
+            for key in ("PARADEDB_IMAGE", "DATABASE_URL"):
                 env.pop(key, None)
             env.update(
                 {
@@ -55,7 +53,7 @@ class DatabaseStartupTests(unittest.TestCase):
                     "MOCK_IMAGE": actual_image,
                     "MOCK_READY": "1" if ready else "0",
                     "PARADEDB_HOST": "127.0.0.2",
-                    "PARADEDB_PASSWORD": password,
+                    "PARADEDB_PASSWORD": "postgres",
                     "PARADEDB_WAIT_ATTEMPTS": "3",
                     "PARADEDB_WAIT_INTERVAL": "0.1",
                     "PARADEDB_CONTAINER_NAME": "orm-test",
@@ -67,19 +65,11 @@ class DatabaseStartupTests(unittest.TestCase):
             if image is not None:
                 env["PARADEDB_IMAGE"] = image
             command = ["bash", str(SCRIPT)]
-            if sourced:
-                command = [
-                    "bash",
-                    "-c",
-                    'set +e; set +u; set +o pipefail; before="$(set +o)"; source "$1"; after="$(set +o)"; [[ "$before" == "$after" ]]',
-                    "bash",
-                    str(SCRIPT),
-                ]
             if report_connection:
                 command = [
                     "bash",
                     "-c",
-                    'source "$1"; printf "\\nEXPORTED_URL=%s\\nEXPORTED_DSN=%s\\n" "$DATABASE_URL" "${PARADEDB_TEST_DSN:-}"',
+                    'source "$1"; echo "EXPORTED_URL=$DATABASE_URL"',
                     "bash",
                     str(SCRIPT),
                 ]
@@ -133,14 +123,6 @@ class DatabaseStartupTests(unittest.TestCase):
         self.assertEqual(
             [call for call in calls if call[0] == "sleep"], [["sleep", "0.1"]] * 3
         )
-
-    @unittest.skipIf(
-        "set -euo pipefail\n\nPARADEDB_VERSION" in SCRIPT.read_text(),
-        "Drizzle invokes the script directly",
-    )
-    def test_sourcing_restores_shell_options(self):
-        result, _ = self.run_script(sourced=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

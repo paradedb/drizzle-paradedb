@@ -25,21 +25,8 @@ trap cleanup EXIT
 echo "Building ${PKG_NAME}@${VERSION}..."
 pnpm build >/dev/null
 
-npm pack --pack-destination "${WORK_DIR}" >/dev/null
-TARBALL="$(find "${WORK_DIR}" -maxdepth 1 -name '*.tgz' | head -1)"
-
-if [[ -z "${TARBALL}" ]]; then
-  echo "❌ npm pack produced no tarball" >&2
-  exit 1
-fi
-
-# The published tarball must carry the build output and its type declarations.
-for entry in package/dist/index.js package/dist/index.d.ts; do
-  if ! tar -tzf "${TARBALL}" | grep -Fxq "${entry}"; then
-    echo "❌ ${entry} missing from the packed tarball" >&2
-    exit 1
-  fi
-done
+TARBALL="${WORK_DIR}/$(npm pack --silent --pack-destination "${WORK_DIR}")"
+tar -tzf "${TARBALL}" package/dist/index.js package/dist/index.d.ts >/dev/null
 
 APP_DIR="${WORK_DIR}/app"
 mkdir -p "${APP_DIR}"

@@ -1,3 +1,4 @@
+import { namedArgs } from "./sql.ts";
 import { sql, type SQL } from "drizzle-orm";
 
 export type VerifyIndexOptions = {
@@ -21,6 +22,11 @@ export type VerifyIndexResult = {
   check_name: string;
   passed: boolean;
   details: string;
+};
+
+export type VerifyAllIndexesResult = VerifyIndexResult & {
+  schemaname: string;
+  indexname: string;
 };
 
 export type IndexSegment = {
@@ -50,14 +56,14 @@ export function verifyIndex(
 
 export function verifyAllIndexes(
   options: VerifyAllIndexesOptions = {},
-): SQL<VerifyIndexResult[]> {
+): SQL<VerifyAllIndexesResult[]> {
   const args: SQL[] = [];
 
   if (options.schemaPattern !== undefined)
     args.push(sql`schema_pattern => ${options.schemaPattern}`);
   if (options.indexPattern !== undefined)
     args.push(sql`index_pattern => ${options.indexPattern}`);
-  args.push(...collectVerifyOptions(options));
+  args.push(...namedArgs(verifyOptions(options)));
 
   return sql`SELECT * FROM pdb.verify_all_indexes(${sql.join(args, sql`, `)})`;
 }
@@ -84,31 +90,21 @@ export function synonymExpansion(
 }
 
 function renderVerifyIndexOptions(options: VerifyIndexOptions): SQL {
-  const args = collectVerifyOptions(options);
-
-  if (options.verbose !== undefined)
-    args.push(sql`verbose => ${options.verbose}`);
-  if (options.segmentIds !== undefined)
-    args.push(sql`segment_ids => ${renderIntegerArray(options.segmentIds)}`);
-
+  const args = namedArgs({
+    ...verifyOptions(options),
+    verbose: options.verbose,
+    segment_ids: options.segmentIds && renderIntegerArray(options.segmentIds),
+  });
   return args.length ? sql`, ${sql.join(args, sql`, `)}` : sql``;
 }
 
-function collectVerifyOptions(
-  options: VerifyIndexOptions | VerifyAllIndexesOptions,
-): SQL[] {
-  const args: SQL[] = [];
-
-  if (options.heapAllIndexed !== undefined)
-    args.push(sql`heapallindexed => ${options.heapAllIndexed}`);
-  if (options.sampleRate !== undefined)
-    args.push(sql`sample_rate => ${options.sampleRate}`);
-  if (options.reportProgress !== undefined)
-    args.push(sql`report_progress => ${options.reportProgress}`);
-  if (options.onErrorStop !== undefined)
-    args.push(sql`on_error_stop => ${options.onErrorStop}`);
-
-  return args;
+function verifyOptions(options: VerifyIndexOptions) {
+  return {
+    heapallindexed: options.heapAllIndexed,
+    sample_rate: options.sampleRate,
+    report_progress: options.reportProgress,
+    on_error_stop: options.onErrorStop,
+  };
 }
 
 function renderIntegerArray(values: number[]): SQL {
@@ -143,6 +139,8 @@ export type VectorInfo = {
   vector_avg_cluster_size: number | null;
   vector_empty_clusters: string | null;
   vector_total_rows: string | null;
+  vector_router: string | null;
+  vector_router_levels: number[] | null;
   quantized: boolean;
   layers: number[] | null;
   quantizer_kinds: string[] | null;

@@ -1,6 +1,7 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { client, db } from "./db.ts";
+import { after, describe, it } from "node:test";
 
 import {
   indexSegments,
@@ -8,6 +9,8 @@ import {
   synonymExpansion,
   vectorConfig,
   vectorEstimatorInfo,
+  type VectorEstimatorInfo,
+  type VectorInfo,
   vectorInfo,
   verifyAllIndexes,
   verifyIndex,
@@ -137,5 +140,34 @@ describe("ParadeDB index diagnostics helpers", () => {
       "embedding",
       "[0.1,0.2]",
     ]);
+  });
+
+  after(() => client.end());
+
+  it("estimates a quantized vector index using provided samples", async () => {
+    await client.unsafe(`
+      CREATE TABLE estimator_items (id integer PRIMARY KEY, embedding pdb.vector(64));
+      INSERT INTO estimator_items
+      SELECT i, (SELECT json_agg(sin(i * n))::text FROM generate_series(1,64) AS n)::pdb.vector
+      FROM generate_series(1,1500) AS i;
+      CREATE INDEX estimator_idx ON estimator_items USING paradedb (id, embedding pdb.vector_l2_ops)
+      WITH (quantization='[1]');
+    `);
+    try {
+      const [info] = await db.execute<VectorInfo>(
+        vectorInfo("estimator_idx", "embedding"),
+      );
+      assert.ok(info.vector_router);
+      assert.ok(info.vector_router_levels?.length);
+      const samples = [Array<number>(64).fill(1)];
+      const [row] = await db.execute<VectorEstimatorInfo>(
+        vectorEstimatorInfo("estimator_idx", "embedding", samples),
+      );
+      assert.equal(row.query_source, "provided");
+      assert.equal(row.query_count, samples.length);
+      assert.ok(row.sample_rows > 0);
+    } finally {
+      await client.unsafe("DROP TABLE estimator_items");
+    }
   });
 });
