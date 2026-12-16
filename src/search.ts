@@ -120,8 +120,10 @@ export type SnippetsOptions = SnippetOptions & {
 export function snippet(
   column: SQLWrapper,
   options?: SnippetOptions,
-): SQL<string> {
-  return sql<string>`pdb.snippet(${column}${renderSnippetOptions(options)})`;
+): SQL<string | null> {
+  return sql<
+    string | null
+  >`pdb.snippet(${column}${renderSnippetOptions(options)})`;
 }
 
 export function snippets(
@@ -146,9 +148,9 @@ function renderSnippetOptions(options: SnippetsOptions = {}): SQL {
 export function snippetPositions(
   column: SQLWrapper,
   options: { limit?: number; offset?: number } = {},
-): SQL<[number, number][]> {
+): SQL<[number, number][] | null> {
   return sql<
-    [number, number][]
+    [number, number][] | null
   >`pdb.snippet_positions(${column}${renderSnippetOptions(options)})`;
 }
 
