@@ -45,7 +45,7 @@ The official [Drizzle](https://orm.drizzle.team/) integration for ParadeDB. Get 
 | Node                 | 22.12+    |
 | Drizzle              | 1.0+      |
 | PostgreSQL           | 15+       |
-| ParadeDB / pg_search | 0.28.0+   |
+| ParadeDB / pg_search | 0.28.1+   |
 
 ## Contributing
 
