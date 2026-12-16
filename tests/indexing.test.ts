@@ -199,6 +199,35 @@ describe("ParadeDB indexing helpers", () => {
           INSERT INTO indexing_test_products (id, description, embedding)
           VALUES (1, 'first', '[1,0,0]'), (2, 'second', '[0,1,0]')
         `;
+        const mapped = pgTable("indexing_test_products", {
+          embedding: type("embedding", { dimensions: 3 }),
+        });
+        const required = pgTable("indexing_test_products", {
+          embedding: type("embedding", { dimensions: 3 }).notNull(),
+        });
+        const nearest = await testDb
+          .select({
+            value: search.l2Distance(required.embedding, [1, 0, 0]),
+          })
+          .from(required)
+          .limit(1);
+        const scalar: number = nearest[0].value;
+        assert.equal(typeof scalar, "number");
+        await testClient`INSERT INTO indexing_test_products (id, description) VALUES (3, 'null')`;
+        for (const distance of [
+          search.l2Distance,
+          search.cosineDistance,
+          search.innerProduct,
+        ]) {
+          const rows = await testDb
+            .select({ value: distance(mapped.embedding, [1, 0, 0]) })
+            .from(mapped);
+          const values: (number | null)[] = rows.map((row) => row.value);
+          // @ts-expect-error A nullable embedding does not guarantee a number.
+          const required: number = rows[0].value;
+          assert.ok(values.includes(null));
+          assert.equal(values.filter((v) => typeof v === "number").length, 2);
+        }
         const query = sql`
           SELECT id FROM indexing_test_products
           ORDER BY embedding <=> '[1,0,0]'
@@ -373,7 +402,7 @@ async function generateVectorIndexStatements(
   const products = pgTable(
     "indexing_test_products",
     {
-      id: integer("id").primaryKey(),
+      id: integer("id").notNull(),
       description: text("description"),
       embedding: vectorColumn("embedding", { dimensions: 3 }),
     },
