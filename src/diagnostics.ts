@@ -1,5 +1,18 @@
 import { namedArgs } from "./sql.ts";
-import { sql, type SQL } from "drizzle-orm";
+import { sql, type SQL, type SQLWrapper } from "drizzle-orm";
+
+/** Return the PostgreSQL plan without executing the query. */
+export async function explain(
+  db: {
+    execute<T extends Record<string, unknown>>(query: SQL): PromiseLike<T[]>;
+  },
+  query: SQLWrapper,
+): Promise<string> {
+  const rows = await db.execute<{ "QUERY PLAN": string }>(
+    sql`EXPLAIN (COSTS OFF) ${query.getSQL()}`,
+  );
+  return rows.map((row) => row["QUERY PLAN"]).join("\n");
+}
 
 export type VerifyIndexOptions = {
   heapAllIndexed?: boolean;
