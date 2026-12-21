@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Create a ParadeDB index on an existing table without running migrations with `indexing.createIndex`.
+
 ## [0.12.0] - 2026-12-20
 
 ### Added
