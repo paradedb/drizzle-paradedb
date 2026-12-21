@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Read the creation time of an index with `diagnostics.indexCreatedAt`. Older indexes may return a null timestamp.
+- Match a set of numeric values with `search.termSet`.
+
 ## [0.11.0] - 2026-12-15
 
 ### Changed

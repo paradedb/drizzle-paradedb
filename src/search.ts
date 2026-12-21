@@ -262,6 +262,24 @@ export function term(column: SQLWrapper, value: SearchValue): SQL<boolean> {
   return sql<boolean>`${column} === ${renderSearchValue(value)}`;
 }
 
+export function termSet(
+  column: SQLWrapper,
+  values: readonly number[] | readonly bigint[],
+): SQL<boolean> {
+  if (!values.length)
+    throw new RangeError("termSet requires at least one value");
+  const terms = sql.join(
+    values.map((value) => sql`${value}`),
+    sql`, `,
+  );
+  const type = values.every(
+    (value) => typeof value === "bigint" || Number.isInteger(value),
+  )
+    ? sql`bigint[]`
+    : sql`double precision[]`;
+  return sql<boolean>`${column} @@@ pdb.term_set(ARRAY[${terms}]::${type})`;
+}
+
 export function regex(column: SQLWrapper, pattern: string): SQL<boolean> {
   return sql<boolean>`${column} @@@ pdb.regex(${pattern})`;
 }

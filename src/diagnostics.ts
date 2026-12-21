@@ -69,6 +69,12 @@ export function verifyAllIndexes(
   return sql`SELECT * FROM pdb.verify_all_indexes(${sql.join(args, sql`, `)})`;
 }
 
+export function indexCreatedAt(
+  index: string,
+): SQL<{ created_at: Date | null }[]> {
+  return sql`SELECT pdb.index_created_at(${index}::regclass) AS created_at`;
+}
+
 export function indexSegments(index: string): SQL<IndexSegment[]> {
   return sql`SELECT * FROM pdb.index_segments(${index})`;
 }

@@ -52,7 +52,12 @@ before(async () => {
 
   await db.execute(sql`
     CREATE INDEX search_idx ON mock_items
-    USING paradedb (id, description, category, rating, in_stock, created_at, metadata, weight_range, embedding pdb.vector_l2_ops);
+    USING paradedb (
+      id, description, category, rating, in_stock, created_at, weight_range, embedding pdb.vector_l2_ops,
+      (metadata::pdb.unicode_words('columnar=true')),
+      (description::pdb.simple('alias=description_simple')),
+      (lower(description)::pdb.literal('alias=literal_description'))
+    );
   `);
 });
 
@@ -61,6 +66,13 @@ after(async () => {
 });
 
 describe("ParadeDB index diagnostics", () => {
+  it("returns the index creation time", async () => {
+    const [row] = await db.execute<{ created_at: Date | null }>(
+      diagnostics.indexCreatedAt("public.search_idx"),
+    );
+    assert.ok(row?.created_at instanceof Date);
+  });
+
   it("reports the indexed documents across segments", async () => {
     const indexes = await db.execute<diagnostics.IndexInfo>(
       diagnostics.indexes(),
@@ -292,7 +304,7 @@ describe("ParadeDB query language", () => {
 
     await query;
   });
-  it("renders matchAny against an aliased field", () => {
+  it("runs matchAny against an aliased field", async () => {
     const query = selectDescriptions().where(
       search.matchAny(
         search.alias(mockItems.description, "description_simple"),
@@ -307,7 +319,31 @@ describe("ParadeDB query language", () => {
       `select "id", "description" from "mock_items" where (("mock_items"."description")::pdb.alias('description_simple')) ||| $1`,
     );
     assert.deepStrictEqual(generated.params, ["running shoes"]);
+    assert.ok((await query).some((row) => row.id === 3));
   });
+
+  it("binds fractional terms as double precision values", () => {
+    const query = selectDescriptions()
+      .where(search.termSet(mockItems.rating, [2.5, 4.5]))
+      .toSQL();
+    assert.ok(
+      query.sql.includes("pdb.term_set(ARRAY[$1, $2]::double precision[])"),
+    );
+    assert.deepStrictEqual(query.params, [2.5, 4.5]);
+  });
+
+  it("matches a set of numeric ratings", async () => {
+    const ratings = [2, 4];
+    const matches = await selectDescriptions()
+      .where(search.termSet(mockItems.rating, ratings))
+      .orderBy(mockItems.id);
+    const expected = await selectDescriptions()
+      .where(inArray(mockItems.rating, ratings))
+      .orderBy(mockItems.id);
+    assert.deepStrictEqual(matches, expected);
+    assert.throws(() => search.termSet(mockItems.rating, []), RangeError);
+  });
+
   it("rejects invalid modifier arguments", () => {
     assert.throws(() => search.fuzzy("shoe", 3), RangeError);
     assert.throws(() => search.slop("shoe", -1), RangeError);
