@@ -34,13 +34,6 @@ const synonyms = pgTable("synonyms", {
   rule: text("rule").notNull(),
 });
 
-async function explain(query: SQLWrapper): Promise<string> {
-  const rows = await db.execute<{ "QUERY PLAN": string }>(
-    sql`EXPLAIN (COSTS OFF) ${query.getSQL()}`,
-  );
-  return rows.map((row) => row["QUERY PLAN"]).join("\n");
-}
-
 before(async () => {
   await db.execute(sql`DROP TABLE IF EXISTS mock_items CASCADE`);
   await db.execute(sql`
@@ -1505,6 +1498,20 @@ describe("synonym expansion", () => {
     await db.execute(sql`DROP TABLE shop_synonyms, synonyms`);
   });
 
+  it("explains a parameterized query on the current transaction", async () => {
+    await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`CREATE TEMP TABLE plan_items (name text) ON COMMIT DROP`,
+      );
+      const items = pgTable("plan_items", { name: text("name") });
+      const query = tx.select().from(items).where(eq(items.name, "O'Brien"));
+      const plan = await diagnostics.explain(tx, query);
+      assert.match(plan, /plan_items/);
+      assert.match(plan, /O''Brien/);
+      assert.doesNotMatch(plan, /cost=/);
+    });
+  });
+
   it("runs matchAny with expand on a synonym index", async () => {
     const query = db
       .select({ id: mockItems.id, description: mockItems.description })
@@ -1524,7 +1531,10 @@ describe("synonym expansion", () => {
     assert.deepStrictEqual(await query, [
       { id: 24, description: "Classic leather sofa" },
     ]);
-    assert.match(await explain(query), /Synonyms: shop_synonyms_idx/);
+    assert.match(
+      await diagnostics.explain(db, query),
+      /Synonyms: shop_synonyms_idx/,
+    );
   });
 
   it("runs matchAll with a fuzzy expand", async () => {
@@ -1547,7 +1557,10 @@ describe("synonym expansion", () => {
     assert.deepStrictEqual(await query, [
       { id: 24, description: "Classic leather sofa" },
     ]);
-    assert.match(await explain(query), /Synonyms: shop_synonyms_idx/);
+    assert.match(
+      await diagnostics.explain(db, query),
+      /Synonyms: shop_synonyms_idx/,
+    );
   });
 
   it("runs phrase with expand", async () => {
@@ -1569,7 +1582,10 @@ describe("synonym expansion", () => {
     assert.deepStrictEqual(await query, [
       { id: 24, description: "Classic leather sofa" },
     ]);
-    assert.match(await explain(query), /Synonyms: shop_synonyms_idx/);
+    assert.match(
+      await diagnostics.explain(db, query),
+      /Synonyms: shop_synonyms_idx/,
+    );
   });
 
   it("runs parse with expand", async () => {
@@ -1587,7 +1603,10 @@ describe("synonym expansion", () => {
     assert.deepStrictEqual(await query, [
       { id: 24, description: "Classic leather sofa" },
     ]);
-    assert.match(await explain(query), /Synonyms: shop_synonyms_idx/);
+    assert.match(
+      await diagnostics.explain(db, query),
+      /Synonyms: shop_synonyms_idx/,
+    );
   });
 
   it("runs expand with a set filter on a partial synonym index", async () => {
@@ -1607,7 +1626,10 @@ describe("synonym expansion", () => {
     assert.deepStrictEqual(await query, [
       { id: 24, description: "Classic leather sofa" },
     ]);
-    assert.match(await explain(query), /Synonyms: synonyms_shop_idx/);
+    assert.match(
+      await diagnostics.explain(db, query),
+      /Synonyms: synonyms_shop_idx/,
+    );
   });
 
   it("keeps a backslash of the set filter inside its literal", async () => {

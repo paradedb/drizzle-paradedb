@@ -24,7 +24,7 @@ import { promisify } from "node:util";
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 
-import { indexing, search, tokenizer } from "../src/index.ts";
+import { diagnostics, indexing, search, tokenizer } from "../src/index.ts";
 import { client, connectionString, db } from "./db.ts";
 
 after(async () => {
@@ -361,9 +361,7 @@ describe("ParadeDB indexing helpers", () => {
           LIMIT 1
         `;
         assert.match(
-          JSON.stringify(
-            await testDb.execute(sql`EXPLAIN (COSTS OFF) ${query}`),
-          ),
+          await diagnostics.explain(testDb, query),
           /TopKScanExecState/,
         );
         assert.match(JSON.stringify(await testDb.execute(query)), /"id":1/);
