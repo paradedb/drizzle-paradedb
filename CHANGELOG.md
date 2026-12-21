@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Pass `{ concurrently: true }` as the fourth argument to `indexing.createIndex` to build an index concurrently outside a transaction.
+
 ## [0.13.0] - 2026-12-20
 
 ### Added

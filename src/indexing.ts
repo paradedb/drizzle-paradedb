@@ -114,6 +114,8 @@ export async function createIndex<T extends PgTable>(
   db: { execute(query: SQL): PromiseLike<unknown> },
   table: T,
   define: (table: T) => IndexBuilder,
+  /** Concurrent builds must run outside a transaction. */
+  options: { concurrently?: boolean } = {},
 ): Promise<void> {
   if (isTableAlias(table))
     throw new Error("Cannot create an index on a table alias");
@@ -139,7 +141,11 @@ export async function createIndex<T extends PgTable>(
       "Expected a single CREATE INDEX statement from Drizzle Kit",
     );
   }
-  await db.execute(sql.raw(statements[0]));
+  // Drizzle Kit does not expose CONCURRENTLY on PostgreSQL index builders.
+  const statement = options.concurrently
+    ? statements[0].replace(/^CREATE INDEX /, "CREATE INDEX CONCURRENTLY ")
+    : statements[0];
+  await db.execute(sql.raw(statement));
 }
 
 export function paradedbField(field: SQLWrapper, tokenizer: Tokenizer): SQL {
