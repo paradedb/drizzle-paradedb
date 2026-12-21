@@ -1,10 +1,21 @@
-import { sql, SQL, type SQLWrapper } from "drizzle-orm";
+import {
+  getTableName,
+  getTableSchema,
+  isTableAlias,
+  sql,
+  SQL,
+  type SQLWrapper,
+} from "drizzle-orm";
 import {
   customType,
   ExtraConfigColumn,
   index,
   IndexBuilder,
   PgColumn,
+  type PgTable,
+  type PgTableFn,
+  pgTable,
+  pgSchema,
 } from "drizzle-orm/pg-core";
 import {
   renderSearchTokenizer,
@@ -98,6 +109,39 @@ export function paradedbIndex(
   };
 }
 
+/** Create one index on an existing table using Drizzle Kit's PostgreSQL generator. */
+export async function createIndex<T extends PgTable>(
+  db: { execute(query: SQL): PromiseLike<unknown> },
+  table: T,
+  define: (table: T) => IndexBuilder,
+): Promise<void> {
+  if (isTableAlias(table))
+    throw new Error("Cannot create an index on a table alias");
+  const builder = define(table);
+  if (builder.build(table).config.method !== "paradedb") {
+    throw new Error("Expected a ParadeDB index");
+  }
+
+  const { generateDrizzleJson, generateMigration } =
+    await import("drizzle-kit/api-postgres");
+  const schema = getTableSchema(table);
+  const defineTable: PgTableFn<string | undefined> =
+    schema && schema !== "public" ? pgSchema(schema).table : pgTable;
+  // Diff just the requested index, excluding other indexes and constraints on the table.
+  const name = getTableName(table);
+  const before = await generateDrizzleJson({ table: defineTable(name, {}) });
+  const after = await generateDrizzleJson({
+    table: defineTable(name, {}, () => [builder]),
+  });
+  const statements = await generateMigration(before, after);
+  if (statements.length !== 1 || !statements[0].startsWith("CREATE INDEX ")) {
+    throw new Error(
+      "Expected a single CREATE INDEX statement from Drizzle Kit",
+    );
+  }
+  await db.execute(sql.raw(statements[0]));
+}
+
 export function paradedbField(field: SQLWrapper, tokenizer: Tokenizer): SQL {
   return sql`((${field})::${sql.raw(renderTokenizer(tokenizer))})`;
 }
@@ -111,13 +155,16 @@ const vectorOpClasses: Record<VectorMetric, string> = {
 };
 
 export function vectorField(
-  column: ExtraConfigColumn,
+  column: PgColumn,
   metric: VectorMetric = "l2",
 ): IndexField {
   const opclass = vectorOpClasses[metric];
-  return column.op(
-    column.getSQLType().startsWith("vector(") ? opclass.slice(4) : opclass,
-  );
+  const name = column.getSQLType().startsWith("vector(")
+    ? opclass.slice(4)
+    : opclass;
+  return column instanceof ExtraConfigColumn
+    ? column.op(name)
+    : sql`${column} ${sql.raw(name)}`;
 }
 
 export function jsonText(column: SQLWrapper, key: string): SQL {

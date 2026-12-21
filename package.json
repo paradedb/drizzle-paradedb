@@ -1,6 +1,6 @@
 {
   "name": "@paradedb/drizzle-paradedb",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "The official Drizzle integration for ParadeDB.",
   "keywords": [
     "paradedb",
@@ -48,7 +48,13 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
+    "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6"
+  },
+  "peerDependenciesMeta": {
+    "drizzle-kit": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "^26.0.1",

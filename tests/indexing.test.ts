@@ -1,5 +1,14 @@
 import { sql } from "drizzle-orm";
-import { integer, jsonb, pgTable, text, varchar } from "drizzle-orm/pg-core";
+import {
+  alias,
+  index,
+  integer,
+  jsonb,
+  pgSchema,
+  pgTable,
+  text,
+  varchar,
+} from "drizzle-orm/pg-core";
 import {
   generateDrizzleJson,
   generateMigration,
@@ -23,6 +32,81 @@ after(async () => {
 });
 
 describe("ParadeDB indexing helpers", () => {
+  it("indexes existing rows on an unqualified table", async () => {
+    const items = pgTable("existing_items", {
+      id: integer("id"),
+      description: text("description"),
+    });
+    await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`CREATE TEMP TABLE existing_items (id integer PRIMARY KEY, description text) ON COMMIT DROP`,
+      );
+      await tx.insert(items).values({ id: 1, description: "running shoes" });
+      await indexing.createIndex(tx, items, (t) =>
+        indexing.paradedbIndex("existing_idx").on(t.id, t.description),
+      );
+      const rows = await tx
+        .select({ id: items.id })
+        .from(items)
+        .where(search.matchAny(items.description, "shoes"));
+      assert.deepEqual(rows, [{ id: 1 }]);
+    });
+  });
+
+  it("creates only the requested index on an existing table", async () => {
+    const items = pgSchema("pg_temp").table(
+      "direct_items",
+      {
+        id: integer("item_id"),
+        body: text("description"),
+        embedding: indexing.vector("embedding", { dimensions: 3 }),
+      },
+      (t) => [index("unrelated_idx").on(t.body)],
+    );
+    await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`CREATE TEMP TABLE direct_items (item_id integer PRIMARY KEY, description text, embedding pdb.vector(3)) ON COMMIT DROP`,
+      );
+      await indexing.createIndex(tx, items, (t) =>
+        indexing
+          .paradedbIndex("direct_idx", { targetSegmentCount: 2 })
+          .on(
+            t.id,
+            indexing.paradedbField(t.body, tokenizer.simple()),
+            indexing.vectorField(t.embedding, "cosine"),
+          )
+          .where(sql`${t.id} > 0`),
+      );
+      const [row] = await tx.execute<{
+        definition: string;
+        unrelated: string | null;
+      }>(sql`
+        SELECT pg_get_indexdef('pg_temp.direct_idx'::regclass) AS definition,
+               to_regclass('pg_temp.unrelated_idx') AS unrelated
+      `);
+      assert.equal(row.unrelated, null);
+      assert.match(
+        row.definition,
+        /USING paradedb .*item_id.*description.*pdb.simple.*embedding.*vector_cosine_ops/,
+      );
+      assert.match(row.definition, /target_segment_count.*2.*WHERE/);
+    });
+  });
+
+  it("rejects unrelated builders and aliases", async () => {
+    const items = pgTable("items", { id: integer("id") });
+    await assert.rejects(
+      indexing.createIndex(db, items, (t) => index().on(t.id)),
+      /ParadeDB index/,
+    );
+    await assert.rejects(
+      indexing.createIndex(db, alias(items, "a"), (t) =>
+        indexing.paradedbIndex().on(t.id),
+      ),
+      /table alias/,
+    );
+  });
+
   it("quotes tokenizer arguments and options only in SQL", () => {
     const value = tokenizer.regexPattern("a'b", { lowercase: false });
     assert.equal(
