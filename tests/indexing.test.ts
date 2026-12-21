@@ -53,6 +53,37 @@ describe("ParadeDB indexing helpers", () => {
     });
   });
 
+  it("creates a ParadeDB index concurrently outside a transaction", async () => {
+    const items = pgTable("concurrent_items", {
+      id: integer("id"),
+      description: text("description"),
+    });
+    const queries: string[] = [];
+    const loggedDb = drizzle({
+      client,
+      logger: { logQuery: (query) => queries.push(query) },
+    });
+    await db.execute(
+      sql`CREATE TABLE concurrent_items (id integer PRIMARY KEY, description text)`,
+    );
+    try {
+      await indexing.createIndex(
+        loggedDb,
+        items,
+        (t) => indexing.paradedbIndex("concurrent_idx").on(t.id, t.description),
+        { concurrently: true },
+      );
+      assert.match(queries[0], /^CREATE INDEX CONCURRENTLY /);
+      const [row] = await db.execute<{ valid: boolean }>(sql`
+        SELECT indisvalid AND indisready AS valid FROM pg_index
+        WHERE indexrelid = 'concurrent_idx'::regclass
+      `);
+      assert.equal(row.valid, true);
+    } finally {
+      await db.execute(sql`DROP TABLE concurrent_items`);
+    }
+  });
+
   it("creates only the requested index on an existing table", async () => {
     const items = pgSchema("pg_temp").table(
       "direct_items",

@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-20
+
+### Added
+
+- Pass `{ concurrently: true }` as the fourth argument to `indexing.createIndex` to build an index concurrently outside a transaction.
+
 ## [0.13.0] - 2026-12-20
 
 ### Added
@@ -133,6 +139,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - Support for the ParadeDB query language, index management, and diagnostics.
 
+[0.14.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.10.0...v0.11.0
