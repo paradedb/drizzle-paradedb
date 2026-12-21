@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-20
+
 ### Added
 
 - Create a ParadeDB index on an existing table without running migrations with `indexing.createIndex`.
@@ -131,6 +133,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - Support for the ParadeDB query language, index management, and diagnostics.
 
+[0.13.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/paradedb/drizzle-paradedb/compare/v0.9.0...v0.10.0

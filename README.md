@@ -47,20 +47,6 @@ The official [Drizzle](https://orm.drizzle.team/) integration for ParadeDB. Get 
 | PostgreSQL           | 15+       |
 | ParadeDB / pg_search | 0.28.1+   |
 
-## Creating an index without migrations
-
-For an existing table, install the optional dependency `npm install drizzle-kit@1.0.0-rc.6`. Then use the same index builder you would use in your schema.
-
-```ts
-import { indexing } from "@paradedb/drizzle-paradedb";
-
-await indexing.createIndex(db, mockItems, (table) =>
-  indexing.paradedbIndex("search_idx").on(table.id, table.description),
-);
-```
-
-This creates the index immediately and leaves migration history unchanged.
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, running tests, linting, and the PR workflow.
