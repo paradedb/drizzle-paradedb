@@ -1679,3 +1679,28 @@ describe("score explanation", () => {
     assert.equal(row.explanation.value, row.score);
   });
 });
+
+it("quotes dynamic JSON rules in order", () => {
+  assert.equal(
+    tokenizer.renderTokenizer(
+      tokenizer.jsonDynamic(
+        "match_key(it's)=literal",
+        "fallback_tokenizer=simple",
+      ),
+    ),
+    "pdb.json_dynamic('match_key(it''s)=literal','fallback_tokenizer=simple')",
+  );
+});
+
+it("casts the entire disjunction", async () => {
+  const clauses = [
+    search.matchAny(mockItems.description, "shoes"),
+    search.matchAny(mockItems.category, "footwear"),
+  ] as const;
+  const query = selectDescriptions().where(search.dismax(clauses, 0.2));
+  const { sql, params } = query.toSQL();
+  assert.ok(sql.includes(" OR ") && sql.includes(")::pdb.dismax(0.2)"));
+  assert.deepStrictEqual(params, ["shoes", "footwear"]);
+  assert.throws(() => search.dismax(clauses, 2), RangeError);
+  await query;
+});
