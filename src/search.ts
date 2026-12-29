@@ -45,6 +45,15 @@ export const innerProduct = drizzleInnerProduct as Distance;
 
 type SearchValue = string | string[] | SQLWrapper;
 
+export function dismax(
+  clauses: readonly [SQL, SQL, ...SQL[]],
+  tieBreaker = 0,
+): SQL<boolean> {
+  if (!Number.isFinite(tieBreaker) || tieBreaker < 0 || tieBreaker > 1)
+    throw new RangeError("Expected a tie breaker between 0 and 1");
+  return sql<boolean>`(${sql.join([...clauses], sql` OR `)})::pdb.dismax(${sql.raw(String(tieBreaker))})`;
+}
+
 export function boost(value: SearchValue, factor: number): SQL {
   if (!Number.isFinite(factor))
     throw new RangeError("Expected a finite number");
