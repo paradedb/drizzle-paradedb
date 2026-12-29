@@ -45,9 +45,7 @@ The official [Drizzle](https://orm.drizzle.team/) integration for ParadeDB. Get 
 | Node                 | 22.12+    |
 | Drizzle              | 1.0+      |
 | PostgreSQL           | 15+       |
-| ParadeDB / pg_search | 0.28.1+   |
-
-Disjunction max (`pdb.dismax`) and dynamic JSON indexing (`pdb.json_dynamic`) require ParadeDB 0.28.5 or later.
+| ParadeDB / pg_search | 0.28.5+   |
 
 ## Contributing
 
